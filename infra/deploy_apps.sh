@@ -44,7 +44,8 @@ app() {  # name, image, port, ingress, cpu, memory, command, env...
   local name=$1 image=$2 port=$3 ingress=$4 cpu=$5 mem=$6 cmd=$7; shift 7
   local args=(-g "$RG" -n "$name" --image "$ACR.azurecr.io/$image" --cpu "$cpu" --memory "$mem"
               --min-replicas 1 --max-replicas 1 -o none)
-  [ -n "$cmd" ] && args+=(--command "$cmd")
+  # --command takes the executable alone; its arguments go in --args.
+  [ -n "$cmd" ] && args+=(--command "${cmd%% *}" --args "${cmd#* }")
   if az containerapp show -g "$RG" -n "$name" -o none 2>/dev/null; then
     az containerapp update "${args[@]}" --set-env-vars "PORT=$port" "$@"
   else
