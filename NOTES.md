@@ -3,6 +3,28 @@
 Newest first. Microsoft Agent Framework 1.26.0, agent-framework-a2a 1.0.0b261112, a2a-sdk 1.3.1,
 foundry-local-sdk 2.5.0, Phi-4-mini (`Phi-4-mini-instruct-generic-cpu:5`), Python 3.14.
 
+## 2026-11-29: the fail path
+
+`make test`, with `tests/fail_judge.py` as the judge on the workstation
+([`docs/evidence/fail-path.txt`](docs/evidence/fail-path.txt)): researcher and judge three times each,
+verdicts `fail, fail, fail`, no course, 842.9 s in total, exit 0.
+
+| Stage | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|
+| researcher | 134.4 s | 156.8 s | 495.0 s |
+| judge | 26.0 s | 25.7 s | 4.7 s |
+
+Rounds 1 and 2 each made one `web_search` (11 sources). Round 3 made none and returned 110
+characters; the workstation was swapping. The stand-in judge's instruction asks for an exact JSON
+reply; Phi wrote prose in two of three rounds, which the orchestrator reads as `fail`.
+
+### A forced tool call with a missing argument fails the request
+
+The first `make test` stopped in round 3 on `RemoteFailure`. Phi's forced call to `web_search`
+left out `query`; Foundry Local checks the call against the tool schema and returned HTTP 500,
+`Required property 'query' not found`. `query` is now optional: when it is empty, `web_search`
+searches the topic, which a MAF `AgentMiddleware` on the researcher keeps from the request.
+
 ## 2026-11-29: Azure Container Apps
 
 Five apps in one environment, eastus2: the model (4 vCPU, 8 GiB), three agents and the web app
@@ -103,7 +125,7 @@ source URLs per search, with `include=["web_search_call.action.sources"]`.
 
 | query | result |
 |---|---|
-| `Curling` | `incomplete`, `content_filter` (4 of 4) |
+| `Curling` | `incomplete`, `content_filter` (4 of 4 here; it passed once on the first try in the fail-path run) |
 | `Research the topic: Curling` | `incomplete`, `content_filter` (2 of 2) |
 | `curling rules`, `history of curling`, `Photosynthesis` | `completed` |
 | `Find comprehensive, factual information about: Curling` | `completed` (2 of 2) |

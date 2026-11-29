@@ -1,0 +1,2 @@
+INFO:researcher:web_search query='Curling' tries=2 status=completed blocked=False sources=11 secs=9.4
+INFO:researcher:web_search query='Curling' tries=1 status=completed blocked=False sources=11 secs=20.3

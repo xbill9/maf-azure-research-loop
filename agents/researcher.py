@@ -5,11 +5,12 @@ API call on the Foundry project with the web_search tool, on a small hosted mode
 (SEARCH_DEPLOYMENT), inside an ordinary MAF tool that returns the text and its source URLs.
 """
 
+import contextvars
 import logging
 import os
 import time
 
-from agent_framework import Agent, tool
+from agent_framework import Agent, AgentContext, AgentMiddleware, tool
 from openai import OpenAI
 
 from common import model, serve
@@ -18,6 +19,20 @@ ENDPOINT = os.environ.get("FOUNDRY_PROJECT_ENDPOINT", "")
 SEARCH_DEPLOYMENT = os.environ.get("SEARCH_DEPLOYMENT", "gpt-4.1-mini")
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("researcher")
+# The topic of the request being served: the first line of its latest user message.
+TOPIC: contextvars.ContextVar[str] = contextvars.ContextVar("topic", default="")
+
+
+class RememberTopic(AgentMiddleware):
+    """Keep the request's topic where web_search can fall back on it."""
+
+    async def process(self, context: AgentContext, call_next) -> None:
+        users = [m for m in context.messages if m.role == "user" and m.text]
+        token = TOPIC.set(users[-1].text.strip().splitlines()[0] if users else "")
+        try:
+            await call_next()
+        finally:
+            TOPIC.reset(token)
 
 
 def _token() -> str:
@@ -45,12 +60,15 @@ def _blocked(resp) -> bool:
 
 
 @tool
-def web_search(query: str) -> str:
+def web_search(query: str = "") -> str:
     """Search the web and return a grounded answer with its source URLs.
 
     Args:
         query: What to look up.
     """
+    # Optional on purpose: with `query` required, Foundry Local checks Phi's forced call against
+    # the schema and fails the whole request with a 500 when Phi leaves the argument out.
+    query = query.strip() or TOPIC.get()
     t0 = time.time()
     resp, tries = _search(query), 1
     if _blocked(resp):
@@ -92,6 +110,7 @@ researcher = Agent(
     DO NOT output any function calls. Provide your research directly as text.
     """,
     tools=[web_search],
+    middleware=[RememberTopic()],
     # Phi-4-mini on Foundry Local writes a tool call as plain text unless the call is required;
     # MAF requires it for the first model turn only, so the agent still answers in text after the search.
     default_options={"tool_choice": "required"},
