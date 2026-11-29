@@ -1,0 +1,8 @@
+2026-11-29T17:07:19Z
+gpt-4.1-mini 2025-04-14 GlobalStandard, eastus2, default content filter
+'Curling'                                          incomplete content_filter search=['curling'] chars=49
+'curling rules'                                    completed  None search=['curling rules'] chars=1945
+'history of curling'                               completed  None search=['history of curling'] chars=2160
+'Photosynthesis'                                   completed  None search=['photosynthesis'] chars=1634
+'Python programming language'                      completed  None search=['Python programming language'] chars=1491
+'What are the rules of curling? Cite sources.'     completed  None search=['rules of curling'] chars=2249

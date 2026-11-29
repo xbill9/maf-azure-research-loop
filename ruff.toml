@@ -1,0 +1,9 @@
+# Lint and format config. Run: make lint
+line-length = 120
+# docs/evidence holds the scripts exactly as they were run for the article; the
+# article's markdown quotes source excerpts and must not be reformatted on its own.
+extend-exclude = ["docs/evidence", "docs/*.md"]
+
+[lint.isort]
+# agents/ and tests/ import each other by module name (the agents run with agents/ on sys.path)
+known-first-party = ["common", "orchestrator", "researcher", "judge", "content_builder"]
