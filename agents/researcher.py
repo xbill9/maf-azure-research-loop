@@ -29,6 +29,21 @@ def _token() -> str:
     return DefaultAzureCredential().get_token("https://ai.azure.com/.default").token
 
 
+def _search(query: str):
+    client = OpenAI(base_url=f"{ENDPOINT}/openai/v1", api_key=_token())
+    return client.responses.create(
+        model=SEARCH_DEPLOYMENT,
+        input=query,
+        tools=[{"type": "web_search"}],
+        tool_choice="required",
+        include=["web_search_call.action.sources"],
+    )
+
+
+def _blocked(resp) -> bool:
+    return getattr(resp.incomplete_details, "reason", None) == "content_filter"
+
+
 @tool
 def web_search(query: str) -> str:
     """Search the web and return a grounded answer with its source URLs.
@@ -37,14 +52,11 @@ def web_search(query: str) -> str:
         query: What to look up.
     """
     t0 = time.time()
-    client = OpenAI(base_url=f"{ENDPOINT}/openai/v1", api_key=_token())
-    resp = client.responses.create(
-        model=SEARCH_DEPLOYMENT,
-        input=query,
-        tools=[{"type": "web_search"}],
-        tool_choice="required",
-        include=["web_search_call.action.sources"],
-    )
+    resp, tries = _search(query), 1
+    if _blocked(resp):
+        # Azure's default content filter blocks some result sets for a bare topic ("Curling");
+        # the same topic phrased as a research request gets through.
+        resp, tries = _search(f"Find comprehensive, factual information about: {query}"), 2
     urls = []
     for item in resp.output:
         if item.type == "web_search_call":
@@ -55,18 +67,17 @@ def web_search(query: str) -> str:
             for a in getattr(c, "annotations", None) or []:
                 if a.type == "url_citation" and a.url not in urls:
                     urls.append(a.url)
-    reason = getattr(resp.incomplete_details, "reason", None)
     log.info(
-        "web_search query=%r status=%s reason=%s sources=%d secs=%.1f",
+        "web_search query=%r tries=%d status=%s blocked=%s sources=%d secs=%.1f",
         query,
+        tries,
         resp.status,
-        reason,
+        _blocked(resp),
         len(urls),
         time.time() - t0,
     )
-    if reason == "content_filter":
-        # Azure's default content filter blocks some result pages; a reworded query usually gets through.
-        return f"The search for {query!r} was blocked by the content filter. Search again with a more specific query."
+    if _blocked(resp):
+        return f"The search for {query!r} was blocked by the content filter. No results."
     return resp.output_text + "\n\nSources:\n" + "\n".join(f"- {u}" for u in urls)
 
 

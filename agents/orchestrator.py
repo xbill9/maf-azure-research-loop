@@ -10,17 +10,20 @@ on the edge, the way ADK's LoopAgent holds max_iterations.
 """
 
 import json
+import logging
 import os
 import sys
 import time
 from dataclasses import dataclass
 
+from a2a.types import TaskState
 from agent_framework import Executor, WorkflowBuilder, WorkflowContext, handler
 from agent_framework.a2a import A2AAgent
 
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "3"))  # ADK LoopAgent max_iterations=3
 # Phi-4-mini on CPU writes a course in minutes, not seconds.
 TIMEOUT = float(os.environ.get("A2A_TIMEOUT", "1800"))
+log = logging.getLogger("orchestrator")
 
 
 @dataclass
@@ -43,6 +46,24 @@ def remote(name: str, default_url: str) -> A2AAgent:
     return A2AAgent(name=name, url=os.environ.get(f"{name.upper()}_URL", default_url), timeout=TIMEOUT)
 
 
+class RemoteFailure(RuntimeError):
+    pass
+
+
+async def ask(agent: A2AAgent, prompt: str) -> str:
+    """The remote agent's reply text; raises if its task failed.
+
+    For a failed task with no artifacts, A2AAgent hands back the task's last history
+    entry, which is the caller's own prompt, as an ordinary reply.
+    """
+    reply = await agent.run(prompt)
+    for raw in reply.raw_representation or []:
+        state = getattr(getattr(raw, "status", None), "state", None)
+        if state in (TaskState.TASK_STATE_FAILED, TaskState.TASK_STATE_REJECTED, TaskState.TASK_STATE_CANCELED):
+            raise RemoteFailure(f"{agent.name} task {TaskState.Name(state)}")
+    return reply.text
+
+
 def parse_verdict(text: str) -> tuple[str, str]:
     """('pass' | 'fail', feedback) from the judge's JSON reply, as ADK's EscalationChecker read it."""
     try:
@@ -59,14 +80,12 @@ class Research(Executor):
 
     @handler
     async def start(self, topic: str, ctx: WorkflowContext[Findings]) -> None:
-        reply = await self.agent.run(topic)
-        await ctx.send_message(Findings(topic, reply.text, 1))
+        await ctx.send_message(Findings(topic, await ask(self.agent, topic), 1))
 
     @handler
     async def retry(self, v: Verdict, ctx: WorkflowContext[Findings]) -> None:
         prompt = f"{v.topic}\n\nYour last research was judged insufficient. Feedback: {v.feedback}"
-        reply = await self.agent.run(prompt)
-        await ctx.send_message(Findings(v.topic, reply.text, v.round + 1))
+        await ctx.send_message(Findings(v.topic, await ask(self.agent, prompt), v.round + 1))
 
 
 class Judge(Executor):
@@ -76,8 +95,9 @@ class Judge(Executor):
 
     @handler
     async def judge(self, f: Findings, ctx: WorkflowContext[Verdict]) -> None:
-        reply = await self.agent.run(f"User's original request: {f.topic}\n\nresearch_findings:\n{f.research}")
-        status, feedback = parse_verdict(reply.text)
+        reply = await ask(self.agent, f"User's original request: {f.topic}\n\nresearch_findings:\n{f.research}")
+        status, feedback = parse_verdict(reply)
+        log.info("round=%d research_chars=%d verdict=%s feedback=%r", f.round, len(f.research), status, feedback[:300])
         await ctx.send_message(Verdict(f.topic, f.research, f.round, status, feedback))
 
 
@@ -88,8 +108,9 @@ class Build(Executor):
 
     @handler
     async def build(self, v: Verdict, ctx: WorkflowContext[None, str]) -> None:
-        reply = await self.agent.run(f"User's original request: {v.topic}\n\nresearch_findings:\n{v.research}")
-        await ctx.yield_output(reply.text)
+        await ctx.yield_output(
+            await ask(self.agent, f"User's original request: {v.topic}\n\nresearch_findings:\n{v.research}")
+        )
 
 
 def passed(v: Verdict) -> bool:
@@ -146,6 +167,9 @@ async def run(topic: str):
 
 def main(topic: str) -> None:
     import asyncio
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     t0 = time.time()
     stages, verdicts, course = asyncio.run(run(topic))

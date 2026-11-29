@@ -21,7 +21,9 @@ wait_http() {  # url, seconds
 }
 
 down() {
-  for f in "$RUN"/*.pid; do [ -e "$f" ] && { kill "$(cat "$f")" 2>/dev/null || true; rm -f "$f"; }; done
+  for f in "$RUN"/*.pid; do
+    if [ -e "$f" ]; then kill "$(cat "$f")" 2>/dev/null || true; rm -f "$f"; fi
+  done
 }
 
 up() {
