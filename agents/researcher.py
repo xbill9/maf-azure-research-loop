@@ -81,6 +81,9 @@ researcher = Agent(
     DO NOT output any function calls. Provide your research directly as text.
     """,
     tools=[web_search],
+    # Phi-4-mini on Foundry Local writes a tool call as plain text unless the call is required;
+    # MAF requires it for the first model turn only, so the agent still answers in text after the search.
+    default_options={"tool_choice": "required"},
 )
 
 if __name__ == "__main__":
