@@ -1,0 +1,53 @@
+2026-11-29T17:51:05Z
+2026-11-29 12:51:07,159 agent_framework._workflows._validation Dead-end executors detected (no outgoing edges): ['content_builder']. Verify these are intended as final nodes in the workflow.
+2026-11-29 12:51:07,163 agent_framework._workflows._runner Starting superstep 1
+2026-11-29 12:52:50,242 agent_framework._workflows._runner Completed superstep 1
+2026-11-29 12:52:50,245 agent_framework._workflows._runner Starting superstep 2
+2026-11-29 12:55:35,823 orchestrator round=1 research_chars=658 verdict=fail feedback='1.1e-4'
+2026-11-29 12:55:35,850 agent_framework._workflows._runner Completed superstep 2
+2026-11-29 12:55:35,851 agent_framework._workflows._runner Starting superstep 3
+2026-11-29 13:16:43,590 agent_framework._workflows._runner Completed superstep 3
+2026-11-29 13:16:43,593 agent_framework._workflows._runner Starting superstep 4
+2026-11-29 13:17:05,934 orchestrator round=2 research_chars=755 verdict=pass feedback='The research findings provided a solid overview of curling, including its basic rules, strategic elements, history, and international popularity. It also mentioned the availability of resources for further information. However, to create a high-quality course, you might want to research more detaile'
+2026-11-29 13:17:05,969 agent_framework._workflows._runner Completed superstep 4
+2026-11-29 13:17:05,970 agent_framework._workflows._runner Starting superstep 5
+2026-11-29 13:18:14,776 agent_framework._workflows._runner Completed superstep 5
+2026-11-29 13:18:14,780 agent_framework._workflows._runner Workflow completed after 5 supersteps
+total_s=1627.7 order=['researcher', 'judge', 'researcher', 'judge', 'content_builder'] verdicts=['fail', 'pass']
+  researcher        103.0 s
+  judge             165.6 s
+  researcher       1267.7 s
+  judge              22.4 s
+  content_builder    68.8 s
+
+# Curling: A Strategic and Historical Overview
+
+## Table of Contents
+- Introduction to Curling
+- Key Elements of Curling
+- Curling's Rich History
+- Curling in the Olympics and Paralympics
+- Equipment and Resources
+- Conclusion
+
+## Introduction to Curling
+Curling, often referred to as "chum ice" or "the sport of kings," is a fascinating team sport played on ice. In this sport, two teams slide heavy polished granite stones, known as rocks, toward a target area, referred to as the house. The objective is to have your stones closest to the center of the house at the end of each round.
+
+## Key Elements of Curling
+Several key elements contribute to the unique nature of curling. Firstly, the use of brooms is crucial. Players sweep the ice in front of the moving stone to influence its speed and trajectory. Strategic placement of stones is another critical aspect, as it determines the scoring potential of each throw. Finally, the scoring in curling is based on the proximity of the stones to the center of the house.
+
+## Curling's Rich History
+Curling boasts a rich history, with its origins traced back to Scotland in the 16th century. Over the centuries, it has evolved and spread to other countries, including Canada, Sweden, Switzerland, and Norway. Today, curling is a popular sport in these countries, with a strong presence in the Olympic and Paralympic Games.
+
+## Curling in the Olympics and Paralympics
+Curling has made its mark as an Olympic and Paralympic sport, with various disciplines that cater to different skill levels. The sport has seen a surge in popularity over the years, thanks to its strategic depth and the camaraderie it fosters among players.
+
+## Equipment and Resources
+Playing curling requires specific equipment, including curling shoes and specialized brooms. For those interested in learning more about curling, resources are available from the World Curling Federation, USA Curling, and educational websites like CurlingBasics.com.
+
+## Conclusion
+Curling is a sport that combines strategy, teamwork, and precision. Its rich history and presence in the Olympic and Paralympic Games make it a fascinating sport to learn about and participate in. Whether you're a seasoned player or a curious newcomer, the world of curling offers endless opportunities for learning and enjoyment.
+
+real	27m9.650s
+user	0m1.463s
+sys	0m0.411s

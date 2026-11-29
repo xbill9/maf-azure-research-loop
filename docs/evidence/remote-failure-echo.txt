@@ -1,0 +1,33 @@
+2026-11-29T17:43:50Z
+2026-11-29 12:43:52,387 agent_framework._workflows._validation Dead-end executors detected (no outgoing edges): ['content_builder']. Verify these are intended as final nodes in the workflow.
+2026-11-29 12:43:52,391 agent_framework._workflows._runner Starting superstep 1
+2026-11-29 12:43:54,002 agent_framework._workflows._runner Completed superstep 1
+2026-11-29 12:43:54,002 agent_framework._workflows._runner Starting superstep 2
+2026-11-29 12:43:55,632 orchestrator round=1 research_chars=13 verdict=fail feedback="User's original request: curling rules\n\nresearch_findings:\ncurling rules"
+2026-11-29 12:43:55,633 agent_framework._workflows._runner Completed superstep 2
+2026-11-29 12:43:55,633 agent_framework._workflows._runner Starting superstep 3
+2026-11-29 12:43:56,907 agent_framework._workflows._runner Completed superstep 3
+2026-11-29 12:43:56,907 agent_framework._workflows._runner Starting superstep 4
+2026-11-29 12:43:58,252 orchestrator round=2 research_chars=141 verdict=fail feedback="User's original request: curling rules\n\nresearch_findings:\ncurling rules\n\nYour last research was judged insufficient. Feedback: User's original request: curling rules\n\nresearch_findings:\ncurling rules"
+2026-11-29 12:43:58,253 agent_framework._workflows._runner Completed superstep 4
+2026-11-29 12:43:58,253 agent_framework._workflows._runner Starting superstep 5
+2026-11-29 12:43:59,642 agent_framework._workflows._runner Completed superstep 5
+2026-11-29 12:43:59,642 agent_framework._workflows._runner Starting superstep 6
+2026-11-29 12:44:01,054 orchestrator round=3 research_chars=269 verdict=fail feedback="User's original request: curling rules\n\nresearch_findings:\ncurling rules\n\nYour last research was judged insufficient. Feedback: User's original request: curling rules\n\nresearch_findings:\ncurling rules\n\nYour last research was judged insufficient. Feedback: User's original request: curling rules\n\nrese"
+2026-11-29 12:44:01,055 agent_framework._workflows._runner Completed superstep 6
+2026-11-29 12:44:01,055 agent_framework._workflows._runner Starting superstep 7
+2026-11-29 12:44:01,056 agent_framework._workflows._runner Completed superstep 7
+2026-11-29 12:44:01,056 agent_framework._workflows._runner Workflow completed after 7 supersteps
+total_s=8.8 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge'] verdicts=['fail', 'fail', 'fail']
+  researcher          1.6 s
+  judge               1.6 s
+  researcher          1.3 s
+  judge               1.3 s
+  researcher          1.4 s
+  judge               1.4 s
+
+(no course: the judge never passed the research)
+
+real	0m10.407s
+user	0m1.437s
+sys	0m0.215s
