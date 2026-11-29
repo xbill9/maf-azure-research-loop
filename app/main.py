@@ -4,6 +4,7 @@ Same protocol as the ADK app: POST /api/chat_stream returns NDJSON lines,
 {"type": "progress", ...} while the workflow runs and one {"type": "result", ...}.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -20,6 +21,7 @@ from orchestrator import events
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("app")
 app = FastAPI()
+HEARTBEAT = float(os.getenv("HEARTBEAT", "20"))
 
 START = {
     "researcher": "🔍 Researcher is gathering information...",
@@ -46,9 +48,34 @@ def healthz():
 @app.post("/api/chat_stream")
 async def chat_stream(request: SimpleChatRequest):
     async def stream():
+        # Container Apps ingress drops a response that sends nothing for 240 s, and one Phi reply
+        # on CPU can take longer; a blank line every HEARTBEAT seconds keeps it open. The
+        # frontend skips blank lines.
+        queue: asyncio.Queue = asyncio.Queue()
+
+        async def pump():
+            try:
+                async for item in events(request.message):  # one workflow per request
+                    await queue.put(item)
+                await queue.put(("done", None))
+            except Exception as e:  # noqa: BLE001 - every failure goes to the UI as the result
+                await queue.put(("error", e))
+
+        task = asyncio.create_task(pump())
         rounds, course = 0, ""
         try:
-            async for kind, payload in events(request.message):  # one workflow per request
+            while True:
+                try:
+                    kind, payload = await asyncio.wait_for(queue.get(), HEARTBEAT)
+                except TimeoutError:
+                    yield "\n"
+                    continue
+                if kind == "done":
+                    break
+                if kind == "error":  # surface the failure in the UI instead of a hung spinner
+                    log.error("workflow failed: %s: %s", type(payload).__name__, payload)
+                    yield line("result", f"# Error\n\nThe pipeline failed: `{type(payload).__name__}: {payload}`")
+                    return
                 if kind == "start":
                     rounds += payload == "researcher"
                     suffix = f" (round {rounds})" if payload != "content_builder" else ""
@@ -57,10 +84,8 @@ async def chat_stream(request: SimpleChatRequest):
                     yield line("progress", f"⚖️ Judge verdict: {payload.status}")
                 elif kind == "course":
                     course = payload.strip()
-        except Exception as e:  # surface the failure in the UI instead of a hung spinner
-            log.exception("workflow failed")
-            yield line("result", f"# Error\n\nThe pipeline failed: `{type(e).__name__}: {e}`")
-            return
+        finally:
+            task.cancel()
         if not course:
             course = f"# No course\n\nThe judge did not pass the research in {rounds} round(s)."
         log.info("rounds=%d course_chars=%d", rounds, len(course))

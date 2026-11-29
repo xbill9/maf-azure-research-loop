@@ -98,4 +98,4 @@ researcher = Agent(
 )
 
 if __name__ == "__main__":
-    serve(researcher, 8001)
+    serve(researcher, 8001, max_tokens=1024)

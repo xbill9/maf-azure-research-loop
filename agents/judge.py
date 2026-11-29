@@ -35,4 +35,4 @@ judge = Agent(
 )
 
 if __name__ == "__main__":
-    serve(judge, 8002)
+    serve(judge, 8002, max_tokens=512)

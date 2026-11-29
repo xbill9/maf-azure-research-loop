@@ -23,4 +23,4 @@ content_builder = Agent(
 )
 
 if __name__ == "__main__":
-    serve(content_builder, 8003)
+    serve(content_builder, 8003, max_tokens=3000)

@@ -16,8 +16,6 @@ from agent_framework.openai import OpenAIChatCompletionClient
 
 MODEL_URL = os.environ.get("MODEL_URL", "http://localhost:5273/v1")
 MODEL_ID = os.environ.get("MODEL_ID", "Phi-4-mini-instruct-generic-cpu:5")
-# A whole course needs more than a short default reply.
-MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "4096"))
 
 
 def model() -> OpenAIChatCompletionClient:
@@ -38,11 +36,12 @@ def card(agent: Agent, url: str) -> AgentCard:
     )
 
 
-def serve(agent: Agent, port: int) -> None:
+def serve(agent: Agent, port: int, max_tokens: int) -> None:
     """Serve the agent over A2A 1.x at `/`, with its card at /.well-known/agent-card.json and a /ping probe.
 
     PORT overrides the port (Container Apps sets the target port); PUBLIC_URL is the address the
-    card advertises, which the caller then sends its requests to.
+    card advertises, which the caller then sends its requests to. max_tokens caps each model reply
+    (MAX_TOKENS overrides it): on CPU a reply takes time in proportion to its length.
     """
     import uvicorn
     from starlette.applications import Starlette
@@ -52,7 +51,9 @@ def serve(agent: Agent, port: int) -> None:
     port = int(os.environ.get("PORT", port))
     public = card(agent, os.environ.get("PUBLIC_URL", f"http://localhost:{port}/"))
     handler = DefaultRequestHandler(
-        agent_executor=A2AExecutor(agent, run_kwargs={"options": {"max_tokens": MAX_TOKENS}}),
+        agent_executor=A2AExecutor(
+            agent, run_kwargs={"options": {"max_tokens": int(os.environ.get("MAX_TOKENS", max_tokens))}}
+        ),
         task_store=InMemoryTaskStore(),
         agent_card=public,
     )

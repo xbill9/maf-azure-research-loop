@@ -20,4 +20,4 @@ stub = Agent(
 )
 
 if __name__ == "__main__":
-    serve(stub, 8012)
+    serve(stub, 8012, max_tokens=128)
