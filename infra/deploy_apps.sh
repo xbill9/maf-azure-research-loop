@@ -43,12 +43,13 @@ internal() { echo "https://$1.internal.$DOMAIN/"; }
 app() {  # name, image, port, ingress, cpu, memory, command, env...
   local name=$1 image=$2 port=$3 ingress=$4 cpu=$5 mem=$6 cmd=$7; shift 7
   local args=(-g "$RG" -n "$name" --image "$ACR.azurecr.io/$image" --cpu "$cpu" --memory "$mem"
-              --min-replicas 1 --max-replicas 1 --env-vars "PORT=$port" "$@" -o none)
+              --min-replicas 1 --max-replicas 1 -o none)
   [ -n "$cmd" ] && args+=(--command "$cmd")
   if az containerapp show -g "$RG" -n "$name" -o none 2>/dev/null; then
-    az containerapp update "${args[@]}"
+    az containerapp update "${args[@]}" --set-env-vars "PORT=$port" "$@"
   else
-    az containerapp create "${args[@]}" --environment "$ENVIRONMENT" --ingress "$ingress" --target-port "$port" \
+    az containerapp create "${args[@]}" --env-vars "PORT=$port" "$@" --environment "$ENVIRONMENT" \
+      --ingress "$ingress" --target-port "$port" \
       --user-assigned "$ID_RES" --registry-server "$ACR.azurecr.io" --registry-identity "$ID_RES"
   fi
   echo "$name ready"
