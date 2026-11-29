@@ -1,0 +1,11 @@
+2026-11-29T22:32:08Z
+Phi-4-mini-instruct v1, GlobalStandard capacity 20 (20 requests, 20,000 tokens per minute), eastus2
+plain: secs=23.8 completion_tokens=323 tok_per_s=13.6
+tool_choice=None      run0 secs=58.1 finish=length tool_calls=[] content='Curling is a sport that involves sliding wooden stones towards a target called t'
+tool_choice=None      run1 secs=58.7 finish=length tool_calls=[] content="Curling is a sport where teams slide stones towards a target area. It's often re"
+tool_choice=auto      run0 secs=59.9 finish=length tool_calls=[] content='Curling is a sport that is played on ice, similar to ice hockey, but the stones '
+tool_choice=auto      run1 secs=59.9 finish=length tool_calls=[] content='Curly is a motorboat design by Ben Pearson (1943–2017) of Aspen, Colorado. It wa'
+tool_choice=required  run0 ERROR BadRequestError: Error code: 400 - {'error': {'code': 'Bad Request', 'message': '{"object":"error","message":"The provided JSON schema contains features not supported by xgrammar.","type":"BadRequestError","param":nul
+tool_choice=required  run1 ERROR BadRequestError: Error code: 400 - {'error': {'code': 'Bad Request', 'message': '{"object":"error","message":"The provided JSON schema contains features not supported by xgrammar.","type":"BadRequestError","param":nul
+json json_schema: ERROR UnprocessableEntityError: Error code: 422 - {'error': {'code': 'Invalid input', 'status': 422, 'message': 'invalid input error', 'details': [{'type': 'value_error', 'loc': ['body', 'response_format', 'type'], 'msg': "Value err
+json json_object: secs=3.4 parses=True reply='{\n  "research": "Curling is a sport.",\n  "status": "pass",\n  "feedback": "The statement accurately describes curling as '

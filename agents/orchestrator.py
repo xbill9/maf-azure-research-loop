@@ -9,7 +9,6 @@ conditional edges read the judge's verdict from that message, so the round limit
 on the edge, the way ADK's LoopAgent holds max_iterations.
 """
 
-import json
 import logging
 import os
 import sys
@@ -21,7 +20,6 @@ from agent_framework import Executor, WorkflowBuilder, WorkflowContext, handler
 from agent_framework.a2a import A2AAgent
 
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "3"))  # ADK LoopAgent max_iterations=3
-# Phi-4-mini on CPU writes a course in minutes, not seconds.
 TIMEOUT = float(os.environ.get("A2A_TIMEOUT", "1800"))
 log = logging.getLogger("orchestrator")
 
@@ -65,10 +63,13 @@ async def ask(agent: A2AAgent, prompt: str) -> str:
 
 
 def parse_verdict(text: str) -> tuple[str, str]:
-    """('pass' | 'fail', feedback) from the judge's JSON reply, as ADK's EscalationChecker read it."""
+    """('pass' | 'fail', feedback) from the judge's JSON reply, as ADK's EscalationChecker read it.
+    A reply that is not a valid JudgeFeedback counts as a fail."""
+    from common import JudgeFeedback
+
     try:
-        data = json.loads(text[text.index("{") : text.rindex("}") + 1])
-        return ("pass" if data.get("status") == "pass" else "fail"), str(data.get("feedback", ""))
+        fb = JudgeFeedback.model_validate_json(text[text.index("{") : text.rindex("}") + 1])
+        return fb.status, fb.feedback
     except ValueError:
         return "fail", text
 

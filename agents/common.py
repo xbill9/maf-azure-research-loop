@@ -1,26 +1,86 @@
-"""Shared pieces: the Phi model client and the A2A server wrapper.
+"""Shared pieces: the hosted Phi model client and the A2A server wrapper.
 
-Every agent talks to one Foundry Local server (model/serve.py) over its OpenAI-compatible API,
-so the model loads once, not once per agent.
+Every agent calls Phi-4-mini-instruct on Azure AI Foundry, a pay-per-token (GlobalStandard)
+deployment, through its OpenAI-compatible endpoint with an Entra token: the managed identity
+on Azure, your `az login` locally.
 """
 
 import os
+from typing import Literal
 
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore
 from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
-from agent_framework import Agent
+from agent_framework import Agent, AgentContext, AgentMiddleware, Message
 from agent_framework.a2a import A2AExecutor
 from agent_framework.openai import OpenAIChatCompletionClient
+from pydantic import BaseModel, Field
 
-MODEL_URL = os.environ.get("MODEL_URL", "http://localhost:5273/v1")
-MODEL_ID = os.environ.get("MODEL_ID", "Phi-4-mini-instruct-generic-cpu:5")
+MODEL_ENDPOINT = os.environ.get("MODEL_ENDPOINT", "")  # https://<account>.services.ai.azure.com/openai/v1
+MODEL_ID = os.environ.get("MODEL_ID", "Phi-4-mini-instruct")  # the deployment name
+
+
+class JudgeFeedback(BaseModel):
+    """Structured feedback from the Judge agent."""
+
+    status: Literal["pass", "fail"] = Field(
+        description="Whether the research is sufficient ('pass') or needs more work ('fail')."
+    )
+    feedback: str = Field(
+        description="Detailed feedback on what is missing or needs clarification if status is 'fail'. If 'pass', a brief confirmation."
+    )
+
+
+def token_provider(scope: str):
+    from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+
+    return get_bearer_token_provider(DefaultAzureCredential(), scope)
 
 
 def model() -> OpenAIChatCompletionClient:
-    # Foundry Local takes no API key; the client insists on one being set.
-    return OpenAIChatCompletionClient(model=MODEL_ID, base_url=MODEL_URL, api_key="foundry-local")
+    from azure.identity.aio import DefaultAzureCredential, get_bearer_token_provider
+    from openai import AsyncOpenAI
+
+    # The async client awaits its key, so the token provider is the async one. A bounded timeout
+    # turns a stuck call into an error the workflow reports instead of a hung request.
+    client = AsyncOpenAI(
+        base_url=MODEL_ENDPOINT,
+        api_key=get_bearer_token_provider(DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"),
+        timeout=float(os.environ.get("MODEL_TIMEOUT", "120")),
+        max_retries=3,
+    )
+    return OpenAIChatCompletionClient(model=MODEL_ID, async_client=client)
+
+
+class InlineInstructions(AgentMiddleware):
+    """Put the agent's instructions at the top of the request's last user message.
+
+    The hosted Phi-4-mini deployment ignores the system message, and of several user messages
+    it follows the last, so the instructions have to be in the same message as the request.
+    """
+
+    def __init__(self, instructions: str):
+        self.instructions = instructions.strip()
+
+    async def process(self, context: AgentContext, call_next) -> None:
+        for i in range(len(context.messages) - 1, -1, -1):
+            m = context.messages[i]
+            if m.role == "user" and m.text:
+                context.messages[i] = Message("user", [f"{self.instructions}\n\n{m.text}"])
+                break
+        await call_next()
+
+
+def agent(name: str, description: str, instructions: str, middleware=(), **kwargs) -> Agent:
+    """A MAF Agent on the hosted Phi model, its instructions carried in the request (see above)."""
+    return Agent(
+        model(),
+        name=name,
+        description=description,
+        middleware=[*middleware, InlineInstructions(instructions)],
+        **kwargs,
+    )
 
 
 def card(agent: Agent, url: str) -> AgentCard:
@@ -41,13 +101,17 @@ def serve(agent: Agent, port: int, max_tokens: int) -> None:
 
     PORT overrides the port (Container Apps sets the target port); PUBLIC_URL is the address the
     card advertises, which the caller then sends its requests to. max_tokens caps each model reply
-    (MAX_TOKENS overrides it): on CPU a reply takes time in proportion to its length.
+    (MAX_TOKENS overrides it).
     """
+    import logging
+
     import uvicorn
     from starlette.applications import Starlette
     from starlette.responses import JSONResponse
     from starlette.routing import Route
 
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger("azure.core.pipeline.policies.http_logging_policy").setLevel(logging.WARNING)
     port = int(os.environ.get("PORT", port))
     public = card(agent, os.environ.get("PUBLIC_URL", f"http://localhost:{port}/"))
     handler = DefaultRequestHandler(

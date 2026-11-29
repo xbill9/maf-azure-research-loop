@@ -11,5 +11,8 @@ ACR=${ACR:-mrlacr$SUFFIX}                     # container registry (alphanumeric
 ENVIRONMENT=${ENVIRONMENT:-mrl-env}           # Container Apps environment
 LOGS=${LOGS:-mrl-logs}                        # Log Analytics workspace
 IDENTITY=${IDENTITY:-mrl-id}                  # user-assigned managed identity for every app
-PHI_MODEL=${PHI_MODEL:-phi-4-mini}            # Foundry Local catalog alias
+MODEL_ID=${MODEL_ID:-Phi-4-mini-instruct}     # hosted Phi deployment that runs the three agents
+MODEL_VERSION=${MODEL_VERSION:-1}
+MODEL_CAPACITY=${MODEL_CAPACITY:-20}          # GlobalStandard: 20 = 20 requests, 20,000 tokens per minute
 FOUNDRY_PROJECT_ENDPOINT="https://$FOUNDRY.services.ai.azure.com/api/projects/$PROJECT"
+MODEL_ENDPOINT="https://$FOUNDRY.services.ai.azure.com/openai/v1"

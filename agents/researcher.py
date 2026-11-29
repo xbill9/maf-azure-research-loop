@@ -1,47 +1,28 @@
 """Researcher: ADK's google_search becomes the Foundry web_search tool.
 
-Phi-4-mini runs the agent and decides what to look up. The search itself is one Responses
-API call on the Foundry project with the web_search tool, on a small hosted model
-(SEARCH_DEPLOYMENT), inside an ordinary MAF tool that returns the text and its source URLs.
+Hosted Phi-4-mini-instruct does not call tools, so the search runs before the model turn: a MAF
+agent middleware searches for the request (the topic, plus the judge's feedback on a retry) and
+adds the results to the conversation, and Phi writes the research from them. The search is one
+Responses API call on the Foundry project with the web_search tool, on a small hosted model
+(SEARCH_DEPLOYMENT), and returns the text with its source URLs.
 """
 
-import contextvars
+import asyncio
 import logging
 import os
 import time
 
-from agent_framework import Agent, AgentContext, AgentMiddleware, tool
+from agent_framework import AgentContext, AgentMiddleware, Message
 from openai import OpenAI
 
-from common import model, serve
+from common import agent, serve, token_provider
 
 ENDPOINT = os.environ.get("FOUNDRY_PROJECT_ENDPOINT", "")
 SEARCH_DEPLOYMENT = os.environ.get("SEARCH_DEPLOYMENT", "gpt-4.1-mini")
+FEEDBACK_MARK = "Feedback:"  # the orchestrator's retry prompt puts the judge's feedback after this
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("researcher")
-# The topic of the request being served: the first line of its latest user message.
-TOPIC: contextvars.ContextVar[str] = contextvars.ContextVar("topic", default="")
-
-
-class RememberTopic(AgentMiddleware):
-    """Keep the request's topic where web_search can fall back on it."""
-
-    async def process(self, context: AgentContext, call_next) -> None:
-        users = [m for m in context.messages if m.role == "user" and m.text]
-        token = TOPIC.set(users[-1].text.strip().splitlines()[0] if users else "")
-        try:
-            await call_next()
-        finally:
-            TOPIC.reset(token)
-
-
-def _token() -> str:
-    """An Entra token for https://ai.azure.com: FOUNDRY_TOKEN locally, the managed identity on Azure."""
-    if os.environ.get("FOUNDRY_TOKEN"):
-        return os.environ["FOUNDRY_TOKEN"]
-    from azure.identity import DefaultAzureCredential
-
-    return DefaultAzureCredential().get_token("https://ai.azure.com/.default").token
+_token = token_provider("https://ai.azure.com/.default")
 
 
 def _search(query: str):
@@ -59,16 +40,8 @@ def _blocked(resp) -> bool:
     return getattr(resp.incomplete_details, "reason", None) == "content_filter"
 
 
-@tool
-def web_search(query: str = "") -> str:
-    """Search the web and return a grounded answer with its source URLs.
-
-    Args:
-        query: What to look up.
-    """
-    # Optional on purpose: with `query` required, Foundry Local checks Phi's forced call against
-    # the schema and fails the whole request with a 500 when Phi leaves the argument out.
-    query = query.strip() or TOPIC.get()
+def web_search(query: str) -> str:
+    """Search the web and return a grounded answer with its source URLs."""
     t0 = time.time()
     resp, tries = _search(query), 1
     if _blocked(resp):
@@ -87,7 +60,7 @@ def web_search(query: str = "") -> str:
                     urls.append(a.url)
     log.info(
         "web_search query=%r tries=%d status=%s blocked=%s sources=%d secs=%.1f",
-        query,
+        query[:200],
         tries,
         resp.status,
         _blocked(resp),
@@ -99,8 +72,29 @@ def web_search(query: str = "") -> str:
     return resp.output_text + "\n\nSources:\n" + "\n".join(f"- {u}" for u in urls)
 
 
-researcher = Agent(
-    model(),
+def query_for(request: str) -> str:
+    """The topic (first line of the request), with the judge's feedback when this is a retry."""
+    topic = request.strip().splitlines()[0]
+    if FEEDBACK_MARK in request:
+        return f"{topic}. {request.split(FEEDBACK_MARK, 1)[1].strip()[:400]}"
+    return topic
+
+
+class SearchFirst(AgentMiddleware):
+    """Run web_search for the request and hand Phi the results before it answers."""
+
+    async def process(self, context: AgentContext, call_next) -> None:
+        for i in range(len(context.messages) - 1, -1, -1):
+            m = context.messages[i]
+            if m.role == "user" and m.text:
+                results = await asyncio.to_thread(web_search, query_for(m.text))
+                # Same message as the request: the hosted Phi follows only the last user message.
+                context.messages[i] = Message("user", [f"{m.text}\n\nWeb search results for this request:\n\n{results}"])
+                break
+        await call_next()
+
+
+researcher = agent(
     name="researcher",
     description="Gathers information on a topic using web search.",
     instructions="""
@@ -109,11 +103,7 @@ researcher = Agent(
     If you receive feedback that your research is insufficient, use the feedback to refine your next search.
     DO NOT output any function calls. Provide your research directly as text.
     """,
-    tools=[web_search],
-    middleware=[RememberTopic()],
-    # Phi-4-mini on Foundry Local writes a tool call as plain text unless the call is required;
-    # MAF requires it for the first model turn only, so the agent still answers in text after the search.
-    default_options={"tool_choice": "required"},
+    middleware=[SearchFirst()],
 )
 
 if __name__ == "__main__":

@@ -42,4 +42,4 @@ destroy:
 	infra/destroy.sh
 
 clean:
-	rm -rf .run agents/__pycache__ app/__pycache__ tests/__pycache__ model/__pycache__ .ruff_cache
+	rm -rf .run agents/__pycache__ app/__pycache__ tests/__pycache__ .ruff_cache

@@ -8,12 +8,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agents"))
-from agent_framework import Agent
+from common import agent, serve
 
-from common import model, serve
-
-stub = Agent(
-    model(),
+stub = agent(
     name="judge",
     description="Stand-in judge that fails every submission.",
     instructions='Reply with exactly this JSON and nothing else: {"status": "fail", "feedback": "Add more detail on the rules."}',

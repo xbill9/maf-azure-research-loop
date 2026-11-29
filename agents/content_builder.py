@@ -1,11 +1,8 @@
 """Content builder: same instruction as the ADK content builder."""
 
-from agent_framework import Agent
+from common import agent, serve
 
-from common import model, serve
-
-content_builder = Agent(
-    model(),
+content_builder = agent(
     name="content_builder",
     description="Transforms research findings into a structured course.",
     instructions="""

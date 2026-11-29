@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Images built in Azure Container Registry; five Container Apps in one environment:
-#   mrl-model            Foundry Local + Phi-4-mini, internal ingress only
+# The image built in Azure Container Registry; four Container Apps in one environment:
 #   mrl-researcher/judge/content-builder   MAF agents over A2A, internal ingress only
 #   mrl-web              the frontend and the workflow, the only public endpoint
-# One user-assigned identity pulls the images and calls the Foundry web_search tool.
+# One user-assigned identity pulls the image and calls the hosted Phi model and web_search.
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 cd "$(dirname "$0")/.."
@@ -12,10 +11,6 @@ TAG=${TAG:-$(git rev-parse --short HEAD 2>/dev/null || date +%s)}
 az group create -n "$RG" -l "$LOCATION" -o none
 az acr show -n "$ACR" -o none 2>/dev/null || az acr create -g "$RG" -n "$ACR" --sku Basic -o none
 az acr build -r "$ACR" -t "mrl-agents:$TAG" . --no-logs -o none
-# The model image carries the 4.9 GB of weights; rebuilt only when model/ changes.
-MODEL_TAG=$(git log -1 --format=%h -- model 2>/dev/null || echo "$TAG")
-az acr repository show -n "$ACR" --image "mrl-model:$MODEL_TAG" -o none 2>/dev/null ||
-  az acr build -r "$ACR" -t "mrl-model:$MODEL_TAG" --build-arg PHI_MODEL="$PHI_MODEL" model --no-logs -o none --timeout 7200
 
 az identity show -g "$RG" -n "$IDENTITY" -o none 2>/dev/null || az identity create -g "$RG" -n "$IDENTITY" -o none
 ID_RES=$(az identity show -g "$RG" -n "$IDENTITY" --query id -o tsv)
@@ -56,12 +51,11 @@ app() {  # name, image, port, ingress, cpu, memory, command, env...
   echo "$name ready"
 }
 
-AGENT_ENV=("MODEL_URL=$(internal mrl-model)v1" "AZURE_CLIENT_ID=$ID_CLIENT"
+AGENT_ENV=("MODEL_ENDPOINT=$MODEL_ENDPOINT" "MODEL_ID=$MODEL_ID" "AZURE_CLIENT_ID=$ID_CLIENT"
            "FOUNDRY_PROJECT_ENDPOINT=$FOUNDRY_PROJECT_ENDPOINT" "SEARCH_DEPLOYMENT=$SEARCH_DEPLOYMENT")
-app mrl-model "mrl-model:$MODEL_TAG" 5273 internal 4 8Gi ""
 app mrl-researcher "mrl-agents:$TAG" 8001 internal 0.5 1Gi "python researcher.py" "${AGENT_ENV[@]}" "PUBLIC_URL=$(internal mrl-researcher)"
 app mrl-judge "mrl-agents:$TAG" 8002 internal 0.5 1Gi "python judge.py" "${AGENT_ENV[@]}" "PUBLIC_URL=$(internal mrl-judge)"
 app mrl-content-builder "mrl-agents:$TAG" 8003 internal 0.5 1Gi "python content_builder.py" "${AGENT_ENV[@]}" "PUBLIC_URL=$(internal mrl-content-builder)"
-app mrl-web "mrl-agents:$TAG" 8000 external 0.5 1Gi "python /app/app/main.py" \
+app mrl-web "mrl-agents:$TAG" 8000 external 0.5 1Gi "python /app/app/main.py" "AZURE_CLIENT_ID=$ID_CLIENT" \
   "RESEARCHER_URL=$(internal mrl-researcher)" "JUDGE_URL=$(internal mrl-judge)" "CONTENT_BUILDER_URL=$(internal mrl-content-builder)"
 echo "UI: https://$(az containerapp show -g "$RG" -n mrl-web --query properties.configuration.ingress.fqdn -o tsv)"

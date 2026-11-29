@@ -1,26 +1,8 @@
-"""Judge: same instruction and the same JudgeFeedback schema as the ADK judge."""
+"""Judge: same instruction and the same JudgeFeedback schema (common.py) as the ADK judge."""
 
-from typing import Literal
+from common import agent, serve
 
-from agent_framework import Agent
-from pydantic import BaseModel, Field
-
-from common import model, serve
-
-
-class JudgeFeedback(BaseModel):
-    """Structured feedback from the Judge agent."""
-
-    status: Literal["pass", "fail"] = Field(
-        description="Whether the research is sufficient ('pass') or needs more work ('fail')."
-    )
-    feedback: str = Field(
-        description="Detailed feedback on what is missing or needs clarification if status is 'fail'. If 'pass', a brief confirmation."
-    )
-
-
-judge = Agent(
-    model(),
+judge = agent(
     name="judge",
     description="Evaluates research findings for completeness and accuracy.",
     instructions="""
@@ -29,9 +11,11 @@ judge = Agent(
     Determine if the findings are sufficient to create a high-quality course.
     If they are good enough, output status='pass'.
     If they are missing key information, are too vague, or likely inaccurate, output status='fail' and provide specific, constructive 'feedback' on what to research next.
+    Reply with one JSON object with exactly two keys: "status" ("pass" or "fail") and "feedback".
     """,
-    # Foundry Local turns this into a JSON-schema grammar, so the reply is always the schema.
-    default_options={"response_format": JudgeFeedback},
+    # Hosted Phi-4-mini takes JSON mode but not a JSON schema, so the instruction names the keys
+    # and the orchestrator reads the reply as JudgeFeedback.
+    default_options={"response_format": {"type": "json_object"}},
 )
 
 if __name__ == "__main__":

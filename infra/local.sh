@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Run the model server, the three agents and the web app on this machine, on the active python3.
+# Run the three agents and the web app on this machine, on the active python3. The model is the
+# hosted Phi-4-mini deployment in Foundry, called with your `az login`.
 #   infra/local.sh up [stub]   start everything (stub: also the always-fail judge on 8012)
 #   infra/local.sh down        stop it
-# Logs and pids go to .run/. The researcher gets a short-lived Entra token for the Foundry
-# web_search tool from your `az login`; rerun `make local` when it expires (about an hour).
+# Logs and pids go to .run/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RUN=.run
@@ -29,14 +29,7 @@ down() {
 up() {
   down
   . infra/env.sh
-  export FOUNDRY_PROJECT_ENDPOINT SEARCH_DEPLOYMENT
-  FOUNDRY_TOKEN=$(az account get-access-token --scope https://ai.azure.com/.default --query accessToken -o tsv)
-  export FOUNDRY_TOKEN
-  export MODEL_URL=http://localhost:5273/v1
-
-  MODEL_CACHE=${MODEL_CACHE:-$HOME/.foundry-cache} PORT=5273 start model model python3 serve.py
-  echo "loading $PHI_MODEL (log: $RUN/model.log)"
-  wait_http http://localhost:5273/v1/models 900
+  export FOUNDRY_PROJECT_ENDPOINT SEARCH_DEPLOYMENT MODEL_ENDPOINT MODEL_ID
 
   PUBLIC_URL=http://localhost:8001/ start researcher agents python3 researcher.py
   PUBLIC_URL=http://localhost:8002/ start judge agents python3 judge.py
