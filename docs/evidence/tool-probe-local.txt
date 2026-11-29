@@ -1,6 +1,0 @@
-auto(default)          run0 secs= 16.4 finish=stop       tool_calls=[] content='[{"type":"web_search","parameters":{"query":"curling"}}]'
-auto(default)          run1 secs= 16.9 finish=stop       tool_calls=[] content='[{"type":"web_search","parameters":{"query":"curling"}}]'
-tool_choice=auto       run0 secs= 16.8 finish=stop       tool_calls=[] content='[{"type":"web_search","parameters":{"query":"Curling"}}]'
-tool_choice=auto       run1 secs= 21.3 finish=stop       tool_calls=[] content='[{"type":"function","function":{"name":"web_search","description":"Search the web and retu'
-tool_choice=required   run0 secs= 11.3 finish=tool_calls tool_calls=[('web_search', '{"query":"curling"}')] content=''
-tool_choice=required   run1 secs= 10.6 finish=tool_calls tool_calls=[('web_search', '{"query":"curling basics"}')] content=''

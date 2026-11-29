@@ -1,6 +1,0 @@
-2026-11-29T17:15:00Z
-host: 16 cores, 7 GB RAM, no GPU
-model Phi-4-mini-instruct-generic-cpu:5
-plain: secs=27.8 prompt_tokens=10 completion_tokens=243 tok_per_s=8.7
-tool: secs=18.8 finish=stop tool_calls=[] content='[{"name":"web_search","parameters":{"query":"Curling"}}]'
-json: secs=13.5 parses=True reply='{\n  "feedback": "The statement \'Curling is a sport.\' is a factual assertion that identifies curling as a category of competitive activity. However, as a standalone sentence, it lacks the depth and bre'

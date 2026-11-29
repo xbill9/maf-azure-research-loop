@@ -89,7 +89,9 @@ class SearchFirst(AgentMiddleware):
             if m.role == "user" and m.text:
                 results = await asyncio.to_thread(web_search, query_for(m.text))
                 # Same message as the request: the hosted Phi follows only the last user message.
-                context.messages[i] = Message("user", [f"{m.text}\n\nWeb search results for this request:\n\n{results}"])
+                context.messages[i] = Message(
+                    "user", [f"{m.text}\n\nWeb search results for this request:\n\n{results}"]
+                )
                 break
         await call_next()
 

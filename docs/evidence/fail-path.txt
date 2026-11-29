@@ -1,38 +1,32 @@
-2026-11-29T20:41:35Z
+2026-11-29T23:18:47Z
 infra/local.sh up stub
-loading phi-4-mini (log: .run/model.log)
 UI: http://localhost:8000
 cd agents && JUDGE_URL=http://localhost:8012/ python3 orchestrator.py Curling
-2026-11-29 15:41:59,685 agent_framework._workflows._validation Dead-end executors detected (no outgoing edges): ['content_builder']. Verify these are intended as final nodes in the workflow.
-2026-11-29 15:41:59,689 agent_framework._workflows._runner Starting superstep 1
-2026-11-29 15:44:14,097 agent_framework._workflows._runner Completed superstep 1
-2026-11-29 15:44:14,099 agent_framework._workflows._runner Starting superstep 2
-2026-11-29 15:44:40,126 orchestrator round=1 research_chars=1482 verdict=fail feedback='Your request about curling has been successfully processed. If you need more detailed information, such as official rules, scoring details, or equipment specifications, please specify your request.'
-2026-11-29 15:44:40,167 agent_framework._workflows._runner Completed superstep 2
-2026-11-29 15:44:40,168 agent_framework._workflows._runner Starting superstep 3
-2026-11-29 15:47:17,017 agent_framework._workflows._runner Completed superstep 3
-2026-11-29 15:47:17,021 agent_framework._workflows._runner Starting superstep 4
-2026-11-29 15:47:42,687 orchestrator round=2 research_chars=2180 verdict=fail feedback='Add more detail on rules.'
-2026-11-29 15:47:42,701 agent_framework._workflows._runner Completed superstep 4
-2026-11-29 15:47:42,701 agent_framework._workflows._runner Starting superstep 5
-2026-11-29 15:55:57,768 agent_framework._workflows._runner Completed superstep 5
-2026-11-29 15:55:57,771 agent_framework._workflows._runner Starting superstep 6
-2026-11-29 15:56:02,476 orchestrator round=3 research_chars=110 verdict=fail feedback='Add more detail on the rules.'
-2026-11-29 15:56:02,478 agent_framework._workflows._runner Completed superstep 6
-2026-11-29 15:56:02,478 agent_framework._workflows._runner Starting superstep 7
-2026-11-29 15:56:02,480 agent_framework._workflows._runner Completed superstep 7
-2026-11-29 15:56:02,480 agent_framework._workflows._runner Workflow completed after 7 supersteps
-total_s=842.9 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge'] verdicts=['fail', 'fail', 'fail']
-  researcher        134.4 s
-  judge              26.0 s
-  researcher        156.8 s
-  judge              25.7 s
-  researcher        495.0 s
-  judge               4.7 s
+2026-11-29 18:18:54,539 agent_framework._workflows._validation Dead-end executors detected (no outgoing edges): ['content_builder']. Verify these are intended as final nodes in the workflow.
+2026-11-29 18:18:54,543 agent_framework._workflows._runner Starting superstep 1
+2026-11-29 18:19:22,184 agent_framework._workflows._runner Completed superstep 1
+2026-11-29 18:19:22,184 agent_framework._workflows._runner Starting superstep 2
+2026-11-29 18:19:30,201 orchestrator round=1 research_chars=1980 verdict=fail feedback='Add more detail on the rules.'
+2026-11-29 18:19:30,202 agent_framework._workflows._runner Completed superstep 2
+2026-11-29 18:19:30,202 agent_framework._workflows._runner Starting superstep 3
+2026-11-29 18:19:55,526 agent_framework._workflows._runner Completed superstep 3
+2026-11-29 18:19:55,526 agent_framework._workflows._runner Starting superstep 4
+2026-11-29 18:19:57,434 orchestrator round=2 research_chars=2668 verdict=fail feedback='Add more detail on the rules.'
+2026-11-29 18:19:57,435 agent_framework._workflows._runner Completed superstep 4
+2026-11-29 18:19:57,435 agent_framework._workflows._runner Starting superstep 5
+2026-11-29 18:20:12,675 agent_framework._workflows._runner Completed superstep 5
+2026-11-29 18:20:12,675 agent_framework._workflows._runner Starting superstep 6
+2026-11-29 18:20:14,088 orchestrator round=3 research_chars=1236 verdict=fail feedback='Add more detail on the rules.'
+2026-11-29 18:20:14,089 agent_framework._workflows._runner Completed superstep 6
+2026-11-29 18:20:14,089 agent_framework._workflows._runner Starting superstep 7
+2026-11-29 18:20:14,090 agent_framework._workflows._runner Completed superstep 7
+2026-11-29 18:20:14,090 agent_framework._workflows._runner Workflow completed after 7 supersteps
+total_s=79.7 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge'] verdicts=['fail', 'fail', 'fail']
+  researcher         27.6 s
+  judge               8.0 s
+  researcher         25.3 s
+  judge               1.9 s
+  researcher         15.2 s
+  judge               1.4 s
 
 (no course: the judge never passed the research)
-
-real	14m27.650s
-user	0m2.490s
-sys	0m1.446s
-make_exit=0
