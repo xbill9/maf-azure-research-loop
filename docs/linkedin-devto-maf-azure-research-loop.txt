@@ -10,6 +10,6 @@ What is in it:
 - 🟢 37 offline tests run in 3.27 s with no Azure calls, and each of six deliberate breaks failed at least one.
 
 dev.to: https://dev.to/xbill/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-16jg
-Medium: PENDING
-Substack: PENDING
+Medium: https://medium.com/@xbill999/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-421eacf11ad9
+Substack: https://xbill9.substack.com/p/porting-an-adk-research-and-judge-345
 GitHub: https://github.com/xbill9/maf-azure-research-loop

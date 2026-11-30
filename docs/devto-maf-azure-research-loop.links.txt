@@ -1,6 +1,7 @@
 devto = https://dev.to/xbill/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-16jg
-medium = PENDING
-substack = PENDING
-linkedin-article = PENDING
+medium = https://medium.com/@xbill999/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-421eacf11ad9
+substack = https://xbill9.substack.com/p/porting-an-adk-research-and-judge-345
+linkedin-article = https://www.linkedin.com/pulse/porting-adk-research-judge-loop-microsoft-agent-framework-mclean-2b1ec/
 builder = SKIP
 repo = https://github.com/xbill9/maf-azure-research-loop
+linkedin = https://www.linkedin.com/feed/update/urn:li:activity:7533251110753579008/
