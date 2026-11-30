@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-- `make lint` — `ruff check .` + `ruff format --check .`. The only offline check. No fix target: run `ruff format .` yourself.
-- `make test` — live end-to-end fail-path run: starts the agents plus the always-fail stub judge (`tests/fail_judge.py`, port 8012), then `cd agents && JUDGE_URL=http://localhost:8012/ python3 orchestrator.py Curling`. Expect three fail verdicts, no course, exit 0. Calls hosted Phi on Foundry (needs `az login`, costs tokens). There is no pytest.
-- Verify a code change with `make lint` then `make test`; both may be run without asking.
+- `make lint` — `ruff check .` + `ruff format --check .`. No fix target: run `ruff format .` yourself.
+- `make unit` — offline pytest suite in `tests/test_*.py` (~3 s). Remote agents, model and search are faked (`FakeAgent` in `tests/conftest.py`, `monkeypatch` on `orchestrator.remote`, `researcher._search`, `main.events`); tests call `asyncio.run`, no pytest-asyncio. One test: `python3 -m pytest -q tests -k <name>`. pytest is not in the Dockerfile; install it into the active `python3`.
+- `make test` — live end-to-end fail-path run: starts the agents plus the always-fail stub judge (`tests/fail_judge.py`, port 8012), then `cd agents && JUDGE_URL=http://localhost:8012/ python3 orchestrator.py Curling`. Expect three fail verdicts, no course, exit 0. Calls hosted Phi on Foundry (needs `az login`, costs tokens).
+- Verify a code change with `make lint`, `make unit`, then `make test`; all may be run without asking.
 - `make local` / `make down` — run the three agents and the web app on this machine (`infra/local.sh`); logs and pids in `.run/`. One topic by hand: `cd agents && python3 orchestrator.py <topic>`.
 - `make deploy` (runs `make foundry` first) may be run without asking. **Ask before `make destroy`** — it deletes the resource group and purges the Foundry account.
 - `make clean` deletes `.run/`, which holds raw run captures — check before running it.
