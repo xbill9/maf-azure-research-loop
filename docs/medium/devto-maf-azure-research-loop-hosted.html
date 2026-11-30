@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Porting an ADK Research and Judge Loop to Microsoft Agent Framework on Azure, With Phi-4-mini</title>
+  <meta name="description" content="A three-agent researcher, judge and course builder moved from Google ADK to Microsoft Agent Framework: Phi-4-mini on Azure AI Foundry for all three agents, Foundry web search, a MAF workflow for the loop, A2A 1.x between the agents, Azure Container Apps for hosting, and an offline test suite for the workflow." />
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <style>
+    body{font-family:-apple-system,'Segoe UI',Roboto,'Liberation Sans',Arial,sans-serif;
+         font-size:18px;line-height:1.58;max-width:42em;color:#242424;}
+    h1,h2,h3,h4{font-weight:700;line-height:1.25;margin-top:1.8em;}
+    h4{font-size:1.25em;}
+    img{max-width:100%;height:auto;display:block;margin:1.6em 0;}
+    pre{background:#f7f7f7;border:1px solid #e6e6e6;border-radius:4px;
+        padding:12px 14px;overflow-x:auto;font-size:14px;line-height:1.45;}
+    code{font-family:'Liberation Mono',Menlo,Consolas,monospace;}
+    :not(pre)>code{background:#f2f2f2;padding:1px 5px;border-radius:3px;font-size:.9em;}
+    blockquote{border-left:3px solid #ddd;margin-left:0;padding-left:1em;color:#555;}
+    hr{border:0;border-top:1px solid #e6e6e6;margin:2.4em 0;}
+  </style>
+</head>
+<body>
+<p>This article provides a step by step guide to porting a Google ADK
+multi-agent system to Microsoft Agent Framework on Azure. A researcher
+searches the web, a judge passes or fails the research for up to three
+rounds, and a content builder turns the approved research into a course.
+All three agents run on Microsoft's Phi-4-mini on Azure AI Foundry, each
+one is its own A2A service on Azure Container Apps, and the original web
+app runs unchanged in front of them.</p>
+<figure><img src="https://raw.githubusercontent.com/xbill9/maf-azure-research-loop/main/docs/medium/img/devto-cover.4c3b10ce.jpg" alt="Porting an ADK Research and Judge Loop to Microsoft Agent Framework on Azure, With Phi-4-mini" /></figure>
+<p>Repository: <a
+href="https://github.com/xbill9/maf-azure-research-loop">https://github.com/xbill9/maf-azure-research-loop</a></p>
+<hr />
+<h4 id="what-is-being-ported">What Is Being Ported?</h4>
+<p>The source is the course creator in <a
+href="https://github.com/xbill9/multi-agent-loop">multi-agent-loop</a>,
+an update of Google's ADK 2.0 and A2A codelab. Four ADK services: a
+researcher with <code>google_search</code>, a judge with a Pydantic
+output schema, a content builder, and an orchestrator that wires them
+together with <code>SequentialAgent</code> and <code>LoopAgent</code>.
+The same loop is already on AWS in <a
+href="https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j">Porting
+an ADK Research and Judge Loop to Strands on Bedrock AgentCore</a>; this
+is the Azure version.</p>
+<p>The port keeps the prompts, the judge's <code>JudgeFeedback</code>
+schema, the three-round limit and the web app's frontend. Everything
+underneath changes:</p>
+<p><img src="https://raw.githubusercontent.com/xbill9/maf-azure-research-loop/main/docs/medium/img/devto-maf-azure-research-loop-table-1.png"
+alt="Table: ADK on Google Cloud, Microsoft Agent Framework on Azure" /></p>
+<hr />
+<h4 id="at-this-point-you-should-have">At This Point You Should
+Have</h4>
+<ul>
+<li>An Azure subscription where you can create an Azure AI Foundry
+account in eastus2.</li>
+<li>The Azure CLI signed in (<code>az login</code>). The same login
+calls the models from your machine.</li>
+<li>Python 3.14 with the packages from the repository's
+<code>Dockerfile</code> installed.</li>
+<li><code>make</code>. The repository wraps every step below in one
+target.</li>
+</ul>
+<p>The versions used throughout:</p>
+<pre class="plaintext"><code>python 3.14.7
+a2a-sdk                                    1.3.1
+agent-framework-a2a                        1.0.0b261112
+agent-framework-core                       1.26.0
+agent-framework-openai                     1.18.2
+azure-identity                             1.25.3</code></pre>
+<hr />
+<h4 id="step-1--deploy-the-models-on-foundry">Step 1 — Deploy the Models
+on Foundry</h4>
+<p><code>make foundry</code> creates a Foundry account and project and
+two pay-per-token (GlobalStandard) deployments:
+<code>Phi-4-mini-instruct</code> for the three agents, and
+<code>gpt-4.1-mini</code> for web search. It also gives your own user
+the <code>Foundry User</code> role so <code>make local</code> can call
+both.</p>
+<pre class="bash"><code>az cognitiveservices account deployment create -g &quot;$RG&quot; -n &quot;$FOUNDRY&quot; --deployment-name &quot;$MODEL_ID&quot; \
+  --model-name &quot;$MODEL_ID&quot; --model-version &quot;$MODEL_VERSION&quot; --model-format Microsoft \
+  --sku-name GlobalStandard --sku-capacity &quot;$MODEL_CAPACITY&quot; -o none
+MODEL_ID=${MODEL_ID:-Phi-4-mini-instruct}     # hosted Phi deployment that runs the three agents
+MODEL_VERSION=${MODEL_VERSION:-1}
+MODEL_CAPACITY=${MODEL_CAPACITY:-20}          # GlobalStandard: 20 = 20 requests, 20,000 tokens per minute</code></pre>
+<p>Every agent calls Phi through the deployment's OpenAI-compatible
+endpoint with an Entra token. MAF's
+<code>OpenAIChatCompletionClient</code> takes an
+<code>AsyncOpenAI</code> client, so the token provider goes in as the
+key:</p>
+<pre class="python"><code>client = AsyncOpenAI(
+    base_url=MODEL_ENDPOINT,
+    api_key=get_bearer_token_provider(DefaultAzureCredential(), &quot;https://cognitiveservices.azure.com/.default&quot;),
+    timeout=float(os.environ.get(&quot;MODEL_TIMEOUT&quot;, &quot;120&quot;)),
+    max_retries=3,
+)
+return OpenAIChatCompletionClient(model=MODEL_ID, async_client=client)</code></pre>
+<hr />
+<h4 id="step-2--check-what-hosted-phi-4-mini-supports">Step 2 — Check
+What Hosted Phi-4-mini Supports</h4>
+<p>The ADK agents lean on two model features: tool calls for search, and
+a JSON schema for the judge. One script asked the hosted deployment for
+each:</p>
+<pre class="plaintext"><code>Phi-4-mini-instruct v1, GlobalStandard capacity 20 (20 requests, 20,000 tokens per minute), eastus2
+plain: secs=23.8 completion_tokens=323 tok_per_s=13.6
+tool_choice=None      run0 secs=58.1 finish=length tool_calls=[] content=&#39;Curling is a sport that involves sliding wooden stones towards a target called t&#39;
+tool_choice=auto      run0 secs=59.9 finish=length tool_calls=[] content=&#39;Curling is a sport that is played on ice, similar to ice hockey, but the stones &#39;
+tool_choice=required  run0 ERROR BadRequestError: Error code: 400 - {&#39;error&#39;: {&#39;code&#39;: &#39;Bad Request&#39;, &#39;message&#39;: &#39;{&quot;object&quot;:&quot;error&quot;,&quot;message&quot;:&quot;The provided JSON schema contains features not supported by xgrammar.&quot;
+json json_schema: ERROR UnprocessableEntityError: Error code: 422
+json json_object: secs=3.4 parses=True</code></pre>
+<p><img src="https://raw.githubusercontent.com/xbill9/maf-azure-research-loop/main/docs/medium/img/devto-maf-azure-research-loop-table-2.png"
+alt="Table: Request, Result" /></p>
+<p>So the port keeps Phi to plain text and JSON mode. Search runs before
+the model turn (Step 4), and the judge's schema is checked in the
+orchestrator (Step 3).</p>
+<hr />
+<h4 id="mag_right-tip-phi-4-mini-follows-only-the-last-user-message">🔎
+Tip: Phi-4-mini Follows Only the Last User Message</h4>
+<p>The same judge request in JSON mode, twelve times each, with the
+instructions naming the keys <code>status</code> and
+<code>feedback</code>:</p>
+<pre class="plaintext"><code>judge-keys-system.txt valid JudgeFeedback: 0 of 12
+judge-keys-user.txt valid JudgeFeedback: 12 of 12</code></pre>
+<p>With the instructions in the system message, every reply was JSON
+about the topic:</p>
+<pre class="plaintext"><code>keys named    thin  run0 INVALID  &#39;{\n  &quot;topic&quot;: &quot;Curling&quot;,\n  &quot;researchFindings&quot;: &quot;Curling is a sport on ice. The sport origin&#39;
+keys named    thin  run2 INVALID  &#39;{\n  &quot;action&quot;: &quot;search&quot;,\n  &quot;query&quot;: &quot;curler&quot;\n}&#39;</code></pre>
+<p>MAF's <code>instruction_role="user"</code> sends the instructions as
+a separate user message, and Phi follows the last one. A small
+<code>AgentMiddleware</code> puts each agent's instructions at the top
+of the request message itself:</p>
+<pre class="python"><code>class InlineInstructions(AgentMiddleware):
+    &quot;&quot;&quot;Put the agent&#39;s instructions at the top of the request&#39;s last user message.&quot;&quot;&quot;
+ 
+    def __init__(self, instructions: str):
+        self.instructions = instructions.strip()
+ 
+    async def process(self, context: AgentContext, call_next) -&gt; None:
+        for i in range(len(context.messages) - 1, -1, -1):
+            m = context.messages[i]
+            if m.role == &quot;user&quot; and m.text:
+                context.messages[i] = Message(&quot;user&quot;, [f&quot;{self.instructions}\n\n{m.text}&quot;])
+                break
+        await call_next()</code></pre>
+<p>Every agent in the repository is built with it.</p>
+<hr />
+<h4 id="step-3--port-the-judge-same-prompt-json-mode">Step 3 — Port the
+Judge: Same Prompt, JSON Mode</h4>
+<p>The judge keeps the ADK instruction and adds one line naming the two
+keys. JSON mode makes the reply parse; the instruction makes it the
+right JSON.</p>
+<pre class="python"><code>judge = agent(
+    name=&quot;judge&quot;,
+    description=&quot;Evaluates research findings for completeness and accuracy.&quot;,
+    instructions=&quot;&quot;&quot;
+    You are a strict editor and fact-checker.
+    ...
+    Reply with one JSON object with exactly two keys: &quot;status&quot; (&quot;pass&quot; or &quot;fail&quot;) and &quot;feedback&quot;.
+    &quot;&quot;&quot;,
+    default_options={&quot;response_format&quot;: {&quot;type&quot;: &quot;json_object&quot;}},
+)</code></pre>
+<p>The orchestrator validates the reply against the same Pydantic
+<code>JudgeFeedback</code> class ADK used, and anything that fails
+validation counts as a fail:</p>
+<pre class="python"><code>def parse_verdict(text: str) -&gt; tuple[str, str]:
+    from common import JudgeFeedback
+ 
+    try:
+        fb = JudgeFeedback.model_validate_json(text[text.index(&quot;{&quot;) : text.rindex(&quot;}&quot;) + 1])
+        return fb.status, fb.feedback
+    except ValueError:
+        return &quot;fail&quot;, text</code></pre>
+<hr />
+<h4 id="step-4--search-before-the-model-turn">Step 4 — Search Before the
+Model Turn</h4>
+<p>Foundry has a <code>web_search</code> tool on its Responses API. Phi
+cannot call it, so a second small deployment, <code>gpt-4.1-mini</code>,
+runs the search with <code>tool_choice="required"</code>:</p>
+<pre class="python"><code>def _search(query: str):
+    client = OpenAI(base_url=f&quot;{ENDPOINT}/openai/v1&quot;, api_key=_token())
+    return client.responses.create(
+        model=SEARCH_DEPLOYMENT,
+        input=query,
+        tools=[{&quot;type&quot;: &quot;web_search&quot;}],
+        tool_choice=&quot;required&quot;,
+        include=[&quot;web_search_call.action.sources&quot;],
+    )</code></pre>
+<p>A second middleware on the researcher calls it with the request, and
+adds the results to the same message, where Phi reads them:</p>
+<pre class="python"><code>class SearchFirst(AgentMiddleware):
+    &quot;&quot;&quot;Run web_search for the request and hand Phi the results before it answers.&quot;&quot;&quot;
+ 
+    async def process(self, context: AgentContext, call_next) -&gt; None:
+        for i in range(len(context.messages) - 1, -1, -1):
+            m = context.messages[i]
+            if m.role == &quot;user&quot; and m.text:
+                results = await asyncio.to_thread(web_search, query_for(m.text))
+                context.messages[i] = Message(
+                    &quot;user&quot;, [f&quot;{m.text}\n\nWeb search results for this request:\n\n{results}&quot;]
+                )
+                break
+        await call_next()</code></pre>
+<p>On a retry, <code>query_for</code> adds the judge's feedback to the
+topic, so the next search follows it.</p>
+<hr />
+<h4
+id="mag_right-tip-the-default-content-filter-blocks-some-search-answers">🔎
+Tip: The Default Content Filter Blocks Some Search Answers</h4>
+<p>The search runs, and Azure's default content filter can then block
+the answer. Six queries against <code>gpt-4.1-mini</code> with the
+default filter:</p>
+<pre class="plaintext"><code>&#39;Curling&#39;                                          incomplete content_filter search=[&#39;curling&#39;] chars=49
+&#39;curling rules&#39;                                    completed  None search=[&#39;curling rules&#39;] chars=1945
+&#39;history of curling&#39;                               completed  None search=[&#39;history of curling&#39;] chars=2160
+&#39;Photosynthesis&#39;                                   completed  None search=[&#39;photosynthesis&#39;] chars=1634
+&#39;Python programming language&#39;                      completed  None search=[&#39;Python programming language&#39;] chars=1491
+&#39;What are the rules of curling? Cite sources.&#39;     completed  None search=[&#39;rules of curling&#39;] chars=2249</code></pre>
+<p>The bare topic is the one that gets blocked, and only some of the
+time. <code>web_search</code> retries a blocked query once, phrased as a
+research request:</p>
+<pre class="python"><code>if _blocked(resp):
+    resp, tries = _search(f&quot;Find comprehensive, factual information about: {query}&quot;), 2</code></pre>
+<hr />
+<h4 id="step-5--rebuild-the-loop-as-a-maf-workflow">Step 5 — Rebuild the
+Loop as a MAF Workflow</h4>
+<p>ADK expresses the loop with three orchestration agents. MAF expresses
+it as a workflow of three executors with typed messages: the researcher
+sends <code>Findings</code>, the judge sends <code>Verdict</code>, and
+two conditional edges read the verdict.</p>
+<pre class="python"><code>def passed(v: Verdict) -&gt; bool:
+    return v.status == &quot;pass&quot;
+ 
+ 
+def failed(v: Verdict) -&gt; bool:
+    &quot;&quot;&quot;Loop back only while rounds remain: ADK&#39;s LoopAgent stops after max_iterations.&quot;&quot;&quot;
+    return v.status == &quot;fail&quot; and v.round &lt; MAX_ROUNDS
+ 
+ 
+def build_workflow():
+    research, judge, build = Research(), Judge(), Build()
+    return (
+        WorkflowBuilder(start_executor=research, max_iterations=2 * MAX_ROUNDS + 2)
+        .add_edge(research, judge)
+        .add_edge(judge, research, condition=failed)
+        .add_edge(judge, build, condition=passed)
+        .build()
+    )</code></pre>
+<p>The round limit sits on the fail edge. After the third fail no edge
+out of the judge holds, and the workflow completes with no course. Each
+executor calls its remote agent with MAF's <code>A2AAgent</code>:</p>
+<pre class="python"><code>def remote(name: str, default_url: str) -&gt; A2AAgent:
+    return A2AAgent(name=name, url=os.environ.get(f&quot;{name.upper()}_URL&quot;, default_url), timeout=TIMEOUT)</code></pre>
+<hr />
+<h4
+id="mag_right-tip-a-failed-a2a-task-comes-back-as-your-own-prompt">🔎
+Tip: A Failed A2A Task Comes Back as Your Own Prompt</h4>
+<p>When a remote task fails with no artifacts, <code>A2AAgent</code>
+builds its reply from the task's last history entry, which is the
+request it sent. The judge would then read the researcher's prompt as
+research. The orchestrator checks the task state on every reply:</p>
+<pre class="python"><code>async def ask(agent: A2AAgent, prompt: str) -&gt; str:
+    reply = await agent.run(prompt)
+    for raw in reply.raw_representation or []:
+        state = getattr(getattr(raw, &quot;status&quot;, None), &quot;state&quot;, None)
+        if state in (TaskState.TASK_STATE_FAILED, TaskState.TASK_STATE_REJECTED, TaskState.TASK_STATE_CANCELED):
+            raise RemoteFailure(f&quot;{agent.name} task {TaskState.Name(state)}&quot;)
+    return reply.text</code></pre>
+<hr />
+<h4 id="step-6--serve-each-agent-over-a2a">Step 6 — Serve Each Agent
+Over A2A</h4>
+<p><code>agent_framework.a2a.A2AExecutor</code> turns a MAF agent into
+an <code>a2a-sdk</code> 1.x request handler. Each server has A2A at
+<code>/</code>, its card at <code>/.well-known/agent-card.json</code>,
+and a <code>/ping</code> health check:</p>
+<pre class="python"><code>handler = DefaultRequestHandler(
+    agent_executor=A2AExecutor(
+        agent, run_kwargs={&quot;options&quot;: {&quot;max_tokens&quot;: int(os.environ.get(&quot;MAX_TOKENS&quot;, max_tokens))}}
+    ),
+    task_store=InMemoryTaskStore(),
+    agent_card=public,
+)
+app = Starlette(
+    routes=[
+        Route(&quot;/ping&quot;, lambda _: JSONResponse({&quot;status&quot;: &quot;Healthy&quot;})),
+        *create_agent_card_routes(public),
+        *create_jsonrpc_routes(handler, &quot;/&quot;),
+    ]
+)</code></pre>
+<p>The card advertises <code>PUBLIC_URL</code>, the address the caller
+sends its messages to: <code>localhost</code> on a laptop, the app's
+internal address on Container Apps.</p>
+<hr />
+<h4 id="step-7--run-it-locally">Step 7 — Run It Locally</h4>
+<p><code>make local</code> starts the three agents and the web app as
+four processes on the host, with no Docker:</p>
+<pre class="bash"><code>make local</code></pre>
+<p>One run of the orchestrator on "Curling", against the hosted
+models:</p>
+<pre class="plaintext"><code>total_s=215.8 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;content_builder&#39;] verdicts=[&#39;pass&#39;]
+  researcher        167.9 s
+  judge               7.2 s
+  content_builder    40.6 s
+ 
+# Curling: A Blend of Precision, Strategy, and Teamwork</code></pre>
+<p>The researcher's 167.9 s holds one model call that hung until the
+client's 120 s timeout, and the retry answered. The timeout and three
+retries in Step 1 are there for that case.</p>
+<hr />
+<h4 id="step-8--test-the-fail-path">Step 8 — Test the Fail Path</h4>
+<p>A judge that passes everything leaves the loop untested.
+<code>tests/fail_judge.py</code> is a stand-in judge that fails every
+submission, and <code>make test</code> points the orchestrator at
+it:</p>
+<pre class="bash"><code>make test
+total_s=79.7 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;] verdicts=[&#39;fail&#39;, &#39;fail&#39;, &#39;fail&#39;]
+  researcher         27.6 s
+  judge               8.0 s
+  researcher         25.3 s
+  judge               1.9 s
+  researcher         15.2 s
+  judge               1.4 s
+ 
+(no course: the judge never passed the research)</code></pre>
+<p>Three rounds, a clean stop, and no course. The searches follow the
+judge's feedback, and the first one shows the content filter retry:</p>
+<pre class="plaintext"><code>INFO:researcher:web_search query=&#39;Curling&#39; tries=2 status=completed blocked=False sources=11 secs=13.2
+INFO:researcher:web_search query=&#39;Curling. Add more detail on the rules.&#39; tries=1 status=completed blocked=False sources=11 secs=7.0
+INFO:researcher:web_search query=&#39;Curling. Add more detail on the rules.&#39; tries=1 status=completed blocked=False sources=11 secs=7.6</code></pre>
+<hr />
+<h4 id="step-9--test-the-workflow-offline">Step 9 — Test the Workflow
+Offline</h4>
+<p><code>make test</code> calls Phi, so every run needs a login and
+spends tokens. <code>make unit</code> runs a pytest suite with the
+remote agents, the model and the search replaced by stand-ins. The
+stand-in agent answers from a list and records every prompt it
+receives:</p>
+<pre class="python"><code>class FakeAgent:
+    def __init__(self, name, replies, state=None):
+        self.name = name
+        self.replies = replies
+        self.state = state  # an a2a TaskState for every reply, or None for no task
+        self.prompts = []
+ 
+    async def run(self, prompt):
+        self.prompts.append(prompt)
+        ...
+        raw = [SimpleNamespace(status=SimpleNamespace(state=self.state))] if self.state is not None else []
+        return SimpleNamespace(text=text, raw_representation=raw)</code></pre>
+<p>Swapping <code>orchestrator.remote</code> for one that hands out
+stand-ins runs the real <code>WorkflowBuilder</code> graph end to
+end:</p>
+<pre class="python"><code>def test_pass_second_round_carries_feedback(monkeypatch):
+    agents = fake_remotes(monkeypatch, [FAIL, PASS])
+    _, verdicts, course = asyncio.run(orchestrator.run(&quot;Curling&quot;))
+    assert verdicts == [&quot;fail&quot;, &quot;pass&quot;]
+    assert course == &quot;# Course&quot;
+    retry = agents[&quot;researcher&quot;].prompts[1]
+    assert retry.startswith(&quot;Curling\n&quot;) and &quot;Feedback: Add more detail on the rules.&quot; in retry</code></pre>
+<p>The suite covers the verdict parsing, the round limit,
+<code>ask()</code> on failed tasks, the workflow's pass and fail paths,
+both middlewares, the content filter retry and the web app's stream:</p>
+<pre class="bash"><code>make unit
+============================== 37 passed in 3.27s ==============================</code></pre>
+<p>To check that the tests catch real mistakes, a script breaks the code
+one way at a time, runs the suite and puts the code back:</p>
+<pre class="plaintext"><code>round limit off by one                       3 failed, 34 passed in 3.85s
+ask() ignores failed tasks                   5 failed, 32 passed in 3.47s
+instructions in the first user message       1 failed, 36 passed in 3.40s
+no retry on a content-filter block           2 failed, 35 passed in 3.40s
+no blank-line heartbeat                      1 failed, 36 passed in 3.39s
+raise on the first failure event             2 failed, 35 passed in 3.49s</code></pre>
+<p>Every break fails at least one test.</p>
+<hr />
+<h4
+id="mag_right-tip-maf-failure-events-carry-only-the-exceptions-class-name">🔎
+Tip: MAF Failure Events Carry Only the Exception's Class Name</h4>
+<p>When an executor raises, MAF sends an <code>executor_failed</code>
+event and then raises the exception from the run. The event's
+<code>WorkflowErrorDetails</code> holds the message only when MAF's
+observability setting <code>SENSITIVE_DATA_ENABLED</code> is on;
+otherwise its message is the class name. An orchestrator that raises on
+the event reports a judge failure like this:</p>
+<pre class="plaintext"><code>before (6c550fa)  RuntimeError: executor_failed: WorkflowErrorDetails(error_type=&#39;RemoteFailure&#39;, message=&#39;RemoteFailure&#39;, traceback=None, executor_id=None, extra=None)
+after  (b971080)  RemoteFailure: judge task TASK_STATE_FAILED</code></pre>
+<p><code>events()</code> records the first failure event and keeps
+reading, so the run's own exception comes through with its message. A
+failure event from a run that ends without raising is still an
+error:</p>
+<pre class="python"><code>    failure = None
+    async for ev in wf.run(topic, stream=True):
+        ...
+        elif ev.type in (&quot;failed&quot;, &quot;executor_failed&quot;, &quot;error&quot;) and failure is None:
+            failure = f&quot;{ev.type}: {getattr(ev, &#39;details&#39;, None) or getattr(ev, &#39;data&#39;, None)}&quot;
+    if failure:
+        raise RuntimeError(failure)</code></pre>
+<p>The web page now shows
+<code>RemoteFailure: researcher task TASK_STATE_REJECTED</code> for a
+rejected researcher task. Turning on <code>SENSITIVE_DATA_ENABLED</code>
+would also put prompts and replies in the telemetry. The live fail path
+still runs the same after the change:</p>
+<pre class="plaintext"><code>total_s=72.3 order=[&#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;, &#39;researcher&#39;, &#39;judge&#39;] verdicts=[&#39;fail&#39;, &#39;fail&#39;, &#39;fail&#39;]</code></pre>
+<hr />
+<h4 id="step-10--deploy-to-azure-container-apps">Step 10 — Deploy to
+Azure Container Apps</h4>
+<p><code>make deploy</code> builds one image in Azure Container Registry
+with <code>az acr build</code>, then runs four container apps in one
+environment from it: three agents with internal ingress, and the web app
+as the only public endpoint. One user-assigned managed identity pulls
+the image and calls both models.</p>
+<pre class="bash"><code>app mrl-researcher &quot;mrl-agents:$TAG&quot; 8001 internal 0.5 1Gi &quot;python researcher.py&quot; &quot;${AGENT_ENV[@]}&quot; &quot;PUBLIC_URL=$(internal mrl-researcher)&quot;
+app mrl-judge &quot;mrl-agents:$TAG&quot; 8002 internal 0.5 1Gi &quot;python judge.py&quot; &quot;${AGENT_ENV[@]}&quot; &quot;PUBLIC_URL=$(internal mrl-judge)&quot;
+app mrl-content-builder &quot;mrl-agents:$TAG&quot; 8003 internal 0.5 1Gi &quot;python content_builder.py&quot; &quot;${AGENT_ENV[@]}&quot; &quot;PUBLIC_URL=$(internal mrl-content-builder)&quot;
+app mrl-web &quot;mrl-agents:$TAG&quot; 8000 external 0.5 1Gi &quot;python /app/app/main.py&quot; &quot;AZURE_CLIENT_ID=$ID_CLIENT&quot; \
+  &quot;RESEARCHER_URL=$(internal mrl-researcher)&quot; &quot;JUDGE_URL=$(internal mrl-judge)&quot; &quot;CONTENT_BUILDER_URL=$(internal mrl-content-builder)&quot;
+make deploy
+make url</code></pre>
+<hr />
+<h4 id="mag_right-tip---command-takes-one-executable">🔎 Tip:
+<code>--command</code> Takes One Executable</h4>
+<p><code>az containerapp create --command "python researcher.py"</code>
+stores one argument, and the container fails to start:</p>
+<pre class="plaintext"><code>exec: &quot;python researcher.py&quot;: stat python researcher.py: no such file or directory</code></pre>
+<p>The executable goes in <code>--command</code> and the rest in
+<code>--args</code>:</p>
+<pre class="bash"><code>[ -n &quot;$cmd&quot; ] &amp;&amp; args+=(--command &quot;${cmd%% *}&quot; --args &quot;${cmd#* }&quot;)</code></pre>
+<hr />
+<h4 id="mag_right-tip-the-async-azure-credential-needs-aiohttp">🔎 Tip:
+The Async Azure Credential Needs aiohttp</h4>
+<p><code>azure.identity.aio.DefaultAzureCredential</code> with a managed
+identity imports <code>aiohttp</code>, which <code>azure-identity</code>
+does not install. Without it the revision stays
+<code>Activating</code>:</p>
+<pre class="plaintext"><code>ImportError: aiohttp package is not installed</code></pre>
+<p>The image pins <code>aiohttp==3.14.3</code>.</p>
+<hr />
+<h4 id="step-11--keep-the-public-stream-open">Step 11 — Keep the Public
+Stream Open</h4>
+<p>Container Apps ingress has a 240 second HTTP request timeout, and one
+Phi reply can take minutes. The web app runs the workflow in the
+background and writes a blank line every 20 s while it waits; the ADK
+frontend skips blank lines.</p>
+<pre class="python"><code>try:
+    kind, payload = await asyncio.wait_for(queue.get(), HEARTBEAT)
+except TimeoutError:
+    yield &quot;\n&quot;
+    continue</code></pre>
+<p>One course requested through the public URL, as the browser sees the
+stream, seconds on the left:</p>
+<pre class="plaintext"><code>  0.4 progress 🔍 Researcher is gathering information... (round 1)
+ 17.5 progress ⚖️ Judge is evaluating findings... (round 1)
+ 23.5 progress ⚖️ Judge verdict: fail
+ 23.5 progress 🔍 Researcher is gathering information... (round 2)
+ 32.4 progress ⚖️ Judge is evaluating findings... (round 2)
+ 36.0 progress ⚖️ Judge verdict: pass
+ 36.0 progress ✍️ Content Builder is writing the course...
+ 56.6 result   # Curling: The Strategic Ice Team Sport</code></pre>
+<hr />
+<h4 id="compare-and-contrast-strands-on-aws-or-maf-on-azure">Compare and
+Contrast: Strands on AWS or MAF on Azure?</h4>
+<p><img src="https://raw.githubusercontent.com/xbill9/maf-azure-research-loop/main/docs/medium/img/devto-maf-azure-research-loop-table-3.png"
+alt="Table: Strands on Bedrock, MAF on Azure" /></p>
+<hr />
+<h4 id="so-which-one">So, Which One?</h4>
+<p>🥇 MAF on Azure ships A2A 1.x in a released package, and its workflow
+carries typed messages between executors, so the verdict and the round
+count travel as fields. 🥈 Strands on Bedrock gives the agents a model
+that calls tools and takes a schema, so its researcher and judge port
+with less code. On either cloud the small model sets the shape of the
+port: with Phi-4-mini, search and instructions go into the request, and
+the orchestrator checks the judge's JSON.</p>
+<hr />
+<h4 id="teardown">Teardown</h4>
+<p>The web app is public with no sign-in, and every course is billed to
+the subscription. Everything lives in one resource group, and the
+Foundry account is purged after deletion so its name can be reused:</p>
+<pre class="bash"><code>make destroy
+az group delete -n &quot;$RG&quot; --yes
+az cognitiveservices account purge -g &quot;$RG&quot; -n &quot;$FOUNDRY&quot; -l &quot;$LOCATION&quot; 2&gt;/dev/null || true</code></pre>
+<hr />
+<h4 id="summary">Summary</h4>
+<p>The goal of this article was to port an ADK research, judge and
+course loop to Microsoft Agent Framework on Azure. The key to the
+solution was a MAF workflow over three A2A agents on Phi-4-mini, with
+search and instructions placed in the request message where Phi reads
+them. The results were:</p>
+<ul>
+<li>🟢 The prompts and the <code>JudgeFeedback</code> schema carried
+over; JSON mode plus validation in the orchestrator replaced the output
+schema.</li>
+<li>🟢 One <code>WorkflowBuilder</code> graph replaced
+<code>SequentialAgent</code>, <code>LoopAgent</code> and the escalation
+agent; the fail path ran three rounds in 79.7 s and stopped with no
+course.</li>
+<li>🟢 Through the public Container Apps URL a two-round course took
+56.6 s end to end.</li>
+<li>🟢 37 offline tests run in 3.27 s with no Azure calls, and each of
+six deliberate breaks failed at least one.</li>
+<li>❌ Hosted Phi-4-mini makes no tool calls and rejects JSON schemas,
+and with instructions in the system message it returned valid
+<code>JudgeFeedback</code> 0 times in 12.</li>
+<li>⚠️ A failed A2A task comes back as the caller's own prompt, and
+MAF's failure events keep only the exception's class name; both need
+handling in the orchestrator.</li>
+</ul>
+<p>Scope: one Azure subscription in eastus2 on 2026-11-29 and
+2026-11-30, Phi-4-mini-instruct version 1 at GlobalStandard capacity 20
+for all three agents, <code>gpt-4.1-mini</code> behind
+<code>web_search</code>, Microsoft Agent Framework 1.26.0 with
+<code>agent-framework-a2a</code> 1.0.0b261112 and <code>a2a-sdk</code>
+1.3.1, Python 3.14. Each timing is a single run on "Curling": the local
+runs on one workstation, the public run through Container Apps at 0.5
+vCPU and 1 GiB per app. The model's searches and verdicts vary between
+runs, so the times and round counts will too.</p>
+<p>The strategy for porting an ADK multi-agent loop to Microsoft Agent
+Framework on Azure was validated with an incremental step by step
+approach.</p>
+<hr />
+<h4 id="references">References</h4>
+<ul>
+<li><a
+href="https://github.com/xbill9/maf-azure-research-loop">maf-azure-research-loop</a>:
+the code in this article</li>
+<li><a
+href="https://github.com/xbill9/multi-agent-loop">multi-agent-loop</a>:
+the ADK original</li>
+<li><a
+href="https://github.com/xbill9/strands-bedrock-research-loop">strands-bedrock-research-loop</a>:
+the same loop on AWS</li>
+<li><a href="https://github.com/microsoft/agent-framework">Microsoft
+Agent Framework</a></li>
+<li><a
+href="https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview">Ingress
+in Azure Container Apps</a>: the 240 second request timeout</li>
+<li><a
+href="https://dev.to/aws-builders/porting-an-adk-research-and-judge-loop-to-strands-on-bedrock-agentcore-with-a2a-1x-209j">Porting
+an ADK Research and Judge Loop to Strands on Bedrock AgentCore, With A2A
+1.x</a></li>
+</ul>
+</body>
+</html>
