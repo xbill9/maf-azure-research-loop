@@ -1,0 +1,40 @@
+2026-11-30T17:21:56Z
+python3 -m pytest -v tests  (Python 3.14.7, pytest 9.2.0, no Azure calls)
+tests/test_app.py::test_progress_and_course PASSED
+tests/test_app.py::test_no_course_says_how_many_rounds PASSED
+tests/test_app.py::test_workflow_error_becomes_the_result PASSED
+tests/test_app.py::test_blank_line_heartbeat_while_waiting PASSED
+tests/test_app.py::test_healthz PASSED
+tests/test_middleware.py::test_instructions_go_into_last_user_message PASSED
+tests/test_middleware.py::test_instructions_skip_trailing_non_user_message PASSED
+tests/test_middleware.py::test_query_is_topic PASSED
+tests/test_middleware.py::test_query_adds_feedback_on_retry PASSED
+tests/test_middleware.py::test_query_feedback_is_capped PASSED
+tests/test_middleware.py::test_search_results_join_the_request PASSED
+tests/test_middleware.py::test_search_lists_sources_once PASSED
+tests/test_middleware.py::test_blocked_search_retries_rephrased PASSED
+tests/test_middleware.py::test_blocked_twice_says_so PASSED
+tests/test_orchestrator.py::test_verdict_pass PASSED
+tests/test_orchestrator.py::test_verdict_fail PASSED
+tests/test_orchestrator.py::test_verdict_json_inside_prose_and_fence PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[The research looks fine.] PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[{"status": "pass"] PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[{"status": "maybe", "feedback": "x"}] PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[{"status": "pass"}] PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[{"verdict": "pass", "feedback": "x"}] PASSED
+tests/test_orchestrator.py::test_invalid_verdict_is_fail[] PASSED
+tests/test_orchestrator.py::test_edges PASSED
+tests/test_orchestrator.py::test_ask_raises_on_failed_task[4] PASSED
+tests/test_orchestrator.py::test_ask_raises_on_failed_task[7] PASSED
+tests/test_orchestrator.py::test_ask_raises_on_failed_task[5] PASSED
+tests/test_orchestrator.py::test_ask_returns_text[3] PASSED
+tests/test_orchestrator.py::test_ask_returns_text[None] PASSED
+tests/test_orchestrator.py::test_always_fail_stops_after_max_rounds PASSED
+tests/test_orchestrator.py::test_round_limit_follows_max_rounds PASSED
+tests/test_orchestrator.py::test_pass_first_round_builds PASSED
+tests/test_orchestrator.py::test_pass_second_round_carries_feedback PASSED
+tests/test_orchestrator.py::test_invalid_judge_reply_counts_as_fail PASSED
+tests/test_orchestrator.py::test_remote_failure_stops_the_workflow PASSED
+tests/test_orchestrator.py::test_failure_event_without_exception_still_raises PASSED
+tests/test_orchestrator.py::test_failure_reaches_the_web_page PASSED
+============================== 37 passed in 3.27s ==============================

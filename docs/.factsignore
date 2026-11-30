@@ -1,0 +1,4 @@
+# "A2A 1.x" in the prose: the protocol's version name, not a measured ratio.
+1x
+# "0.5 vCPU" read as "5 vCPU": the per-app size set in infra/deploy_apps.sh (`app ... 0.5 1Gi`).
+5 vCPU

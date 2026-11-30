@@ -1,0 +1,4 @@
+2026-11-30T17:22:49Z
+judge task TASK_STATE_FAILED; what orchestrator.run() raises
+before (6c550fa)  RuntimeError: executor_failed: WorkflowErrorDetails(error_type='RemoteFailure', message='RemoteFailure', traceback=None, executor_id=None, extra=None)
+after  (b971080)  RemoteFailure: judge task TASK_STATE_FAILED

@@ -1,0 +1,27 @@
+2026-11-30T17:24:12Z
+local python3 (make local, make unit)
+python 3.14.7
+a2a-sdk                                    1.3.1
+agent-framework-a2a                        1.0.0b261112
+agent-framework-core                       1.26.0
+agent-framework-openai                     1.18.2
+aiohttp                                    3.14.3
+azure-identity                             1.25.3
+fastapi                                    0.138.0
+openai                                     3.8.0
+pytest                                     9.2.0
+uvicorn                                    0.52.4
+
+Dockerfile (Azure Container Apps image)
+FROM python:3.14-slim
+agent-framework-core==1.26.0 agent-framework-a2a==1.0.0b261112 agent-framework-openai==1.18.2 \
+"a2a-sdk[http-server]==1.3.1" openai==3.8.0 azure-identity==1.25.3 aiohttp==3.14.3 \
+fastapi==0.138.0 uvicorn==0.52.4
+
+infra/env.sh model settings
+LOCATION=${LOCATION:-eastus2}
+SEARCH_DEPLOYMENT=${SEARCH_DEPLOYMENT:-gpt-4.1-mini}  # the model behind the web_search tool only
+SEARCH_MODEL_VERSION=${SEARCH_MODEL_VERSION:-2025-04-14}
+MODEL_ID=${MODEL_ID:-Phi-4-mini-instruct}     # hosted Phi deployment that runs the three agents
+MODEL_VERSION=${MODEL_VERSION:-1}
+MODEL_CAPACITY=${MODEL_CAPACITY:-20}          # GlobalStandard: 20 = 20 requests, 20,000 tokens per minute

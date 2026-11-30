@@ -4,6 +4,23 @@ Newest first. Microsoft Agent Framework 1.26.0, agent-framework-a2a 1.0.0b261112
 Python 3.14. Phi-4-mini-instruct version 1, GlobalStandard, capacity 20 (20 requests and 20,000
 tokens per minute), eastus2.
 
+## 2026-11-30: offline tests and the failure message
+
+`make unit`: 37 pytest cases with the remote agents, the model and the search replaced by stand-ins,
+3.27 s, no Azure calls ([`docs/evidence/offline-tests.txt`](docs/evidence/offline-tests.txt)).
+Six deliberate breaks, one at a time, each failed at least one test
+([`docs/evidence/break-check.txt`](docs/evidence/break-check.txt)).
+
+### MAF failure events carry only the exception's class name
+
+`WorkflowErrorDetails.message` is `str(exc)` only with `SENSITIVE_DATA_ENABLED`; otherwise it is
+the class name. `events()` raised on the first `executor_failed` event, so a failed judge task read
+`message='RemoteFailure'`. MAF raises the original exception after the events; `events()` now lets
+it through and raises from an event only when the run ends without raising
+([`docs/evidence/remote-failure-message.txt`](docs/evidence/remote-failure-message.txt)):
+`RemoteFailure: judge task TASK_STATE_FAILED`. The live fail path after the change: three fails,
+no course, 72.3 s ([`docs/evidence/fail-path-after-fix.txt`](docs/evidence/fail-path-after-fix.txt)).
+
 ## 2026-11-29: on Azure Container Apps
 
 Four apps in one environment: three agents and the web app, 0.5 vCPU and 1 GiB each. Only the web

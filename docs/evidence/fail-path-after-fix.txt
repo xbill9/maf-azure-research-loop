@@ -1,0 +1,33 @@
+2026-11-30T16:58:38Z
+make test after b971080 (file time of the raw capture in .run/)
+infra/local.sh up stub
+UI: http://localhost:8000
+cd agents && JUDGE_URL=http://localhost:8012/ python3 orchestrator.py Curling
+2026-11-30 11:57:26,379 agent_framework._workflows._validation Dead-end executors detected (no outgoing edges): ['content_builder']. Verify these are intended as final nodes in the workflow.
+2026-11-30 11:57:26,383 agent_framework._workflows._runner Starting superstep 1
+2026-11-30 11:57:52,316 agent_framework._workflows._runner Completed superstep 1
+2026-11-30 11:57:52,316 agent_framework._workflows._runner Starting superstep 2
+2026-11-30 11:57:56,665 orchestrator round=1 research_chars=1895 verdict=fail feedback='Add more detail on the rules.'
+2026-11-30 11:57:56,666 agent_framework._workflows._runner Completed superstep 2
+2026-11-30 11:57:56,666 agent_framework._workflows._runner Starting superstep 3
+2026-11-30 11:58:15,984 agent_framework._workflows._runner Completed superstep 3
+2026-11-30 11:58:15,984 agent_framework._workflows._runner Starting superstep 4
+2026-11-30 11:58:16,889 orchestrator round=2 research_chars=1829 verdict=fail feedback='Add more detail on the rules.'
+2026-11-30 11:58:16,890 agent_framework._workflows._runner Completed superstep 4
+2026-11-30 11:58:16,890 agent_framework._workflows._runner Starting superstep 5
+2026-11-30 11:58:37,603 agent_framework._workflows._runner Completed superstep 5
+2026-11-30 11:58:37,603 agent_framework._workflows._runner Starting superstep 6
+2026-11-30 11:58:38,613 orchestrator round=3 research_chars=2314 verdict=fail feedback='Add more detail on the rules.'
+2026-11-30 11:58:38,614 agent_framework._workflows._runner Completed superstep 6
+2026-11-30 11:58:38,614 agent_framework._workflows._runner Starting superstep 7
+2026-11-30 11:58:38,614 agent_framework._workflows._runner Completed superstep 7
+2026-11-30 11:58:38,615 agent_framework._workflows._runner Workflow completed after 7 supersteps
+total_s=72.3 order=['researcher', 'judge', 'researcher', 'judge', 'researcher', 'judge'] verdicts=['fail', 'fail', 'fail']
+  researcher         25.9 s
+  judge               4.3 s
+  researcher         19.3 s
+  judge               0.9 s
+  researcher         20.7 s
+  judge               1.0 s
+
+(no course: the judge never passed the research)

@@ -1,0 +1,8 @@
+2026-11-30T17:22:09Z
+python3 -m pytest -q tests after each change, then git checkout
+round limit off by one                       3 failed, 34 passed in 3.85s
+ask() ignores failed tasks                   5 failed, 32 passed in 3.47s
+instructions in the first user message       1 failed, 36 passed in 3.40s
+no retry on a content-filter block           2 failed, 35 passed in 3.40s
+no blank-line heartbeat                      1 failed, 36 passed in 3.39s
+raise on the first failure event             2 failed, 35 passed in 3.49s
