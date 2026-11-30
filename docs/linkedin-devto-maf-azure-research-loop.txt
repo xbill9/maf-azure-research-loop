@@ -9,7 +9,7 @@ What is in it:
 - 🟢 Through the public Container Apps URL a two-round course took 56.6 s end to end.
 - 🟢 37 offline tests run in 3.27 s with no Azure calls, and each of six deliberate breaks failed at least one.
 
-dev.to: PENDING
+dev.to: https://dev.to/xbill/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-16jg
 Medium: PENDING
 Substack: PENDING
 GitHub: https://github.com/xbill9/maf-azure-research-loop

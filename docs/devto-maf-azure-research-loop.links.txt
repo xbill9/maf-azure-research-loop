@@ -1,4 +1,4 @@
-devto = PENDING
+devto = https://dev.to/xbill/porting-an-adk-research-and-judge-loop-to-microsoft-agent-framework-on-azure-with-phi-4-mini-16jg
 medium = PENDING
 substack = PENDING
 linkedin-article = PENDING
