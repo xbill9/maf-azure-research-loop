@@ -136,8 +136,14 @@ def build_workflow():
 
 async def events(topic: str):
     """Yield (kind, payload) as the workflow runs: ("start"|"stop", executor id), ("verdict", Verdict),
-    ("course", text). Stage timings come from the start/stop pairs."""
+    ("course", text). Stage timings come from the start/stop pairs.
+
+    A failing executor's exception comes out of the run itself, message intact. The failure events
+    carry only its class name (MAF keeps the message for SENSITIVE_DATA_ENABLED), so they are raised
+    from only when the run ends without raising.
+    """
     wf = build_workflow()
+    failure = None
     async for ev in wf.run(topic, stream=True):
         if ev.type == "executor_invoked":
             yield "start", ev.executor_id
@@ -148,8 +154,10 @@ async def events(topic: str):
                     yield "verdict", msg
         elif ev.type == "output":
             yield "course", ev.data
-        elif ev.type in ("failed", "executor_failed", "error"):
-            raise RuntimeError(f"{ev.type}: {getattr(ev, 'details', None) or getattr(ev, 'data', None)}")
+        elif ev.type in ("failed", "executor_failed", "error") and failure is None:
+            failure = f"{ev.type}: {getattr(ev, 'details', None) or getattr(ev, 'data', None)}"
+    if failure:
+        raise RuntimeError(failure)
 
 
 async def run(topic: str):

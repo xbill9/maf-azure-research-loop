@@ -136,7 +136,41 @@ def test_invalid_judge_reply_counts_as_fail(monkeypatch):
 def test_remote_failure_stops_the_workflow(monkeypatch):
     agents = fake_remotes(monkeypatch, [PASS])
     agents["judge"].state = TaskState.TASK_STATE_FAILED
-    # MAF's error details carry the exception's class name, not its message.
-    with pytest.raises(RuntimeError, match="executor_failed.*RemoteFailure"):
+    with pytest.raises(RemoteFailure, match="^judge task TASK_STATE_FAILED$"):
         asyncio.run(orchestrator.run("Curling"))
     assert agents["content_builder"].prompts == []
+
+
+def test_failure_event_without_exception_still_raises(monkeypatch):
+    """A failure event from a run that then ends normally is still an error."""
+
+    class Ev:
+        def __init__(self, type_, **kw):
+            self.type = type_
+            self.__dict__.update(kw)
+
+    class Wf:
+        async def run(self, topic, stream):
+            yield Ev("executor_invoked", executor_id="researcher")
+            yield Ev("executor_failed", details="boom")
+
+    monkeypatch.setattr(orchestrator, "build_workflow", Wf)
+    with pytest.raises(RuntimeError, match="^executor_failed: boom$"):
+        asyncio.run(orchestrator.run("Curling"))
+
+
+def test_failure_reaches_the_web_page(monkeypatch):
+    """The web app's result line names the agent and the task state."""
+    import json
+
+    import main
+    from fastapi.testclient import TestClient
+
+    agents = fake_remotes(monkeypatch, [PASS])
+    agents["researcher"].state = TaskState.TASK_STATE_REJECTED
+    with TestClient(main.app) as client:
+        lines = client.post("/api/chat_stream", json={"message": "Curling"}).text.splitlines()
+    assert json.loads(lines[-1]) == {
+        "type": "result",
+        "text": "# Error\n\nThe pipeline failed: `RemoteFailure: researcher task TASK_STATE_REJECTED`",
+    }
