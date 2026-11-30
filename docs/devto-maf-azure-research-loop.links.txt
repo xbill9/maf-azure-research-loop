@@ -1,0 +1,6 @@
+devto = PENDING
+medium = PENDING
+substack = PENDING
+linkedin-article = PENDING
+builder = SKIP
+repo = https://github.com/xbill9/maf-azure-research-loop

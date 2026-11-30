@@ -1,0 +1,15 @@
+Porting an ADK Research and Judge Loop to Microsoft Agent Framework on Azure, With Phi-4-mini
+
+A three-agent researcher, judge and course builder moved from Google ADK to Microsoft Agent Framework: Phi-4-mini on Azure AI Foundry for all three agents, Foundry web search, a MAF workflow for the loop, A2A 1.x between the agents, Azure Container Apps for hosting, and an offline test suite for the workflow.
+
+What is in it:
+
+- 🟢 The prompts and the JudgeFeedback schema carried over; JSON mode plus validation in the orchestrator replaced the output schema.
+- 🟢 One WorkflowBuilder graph replaced SequentialAgent, LoopAgent and the escalation agent; the fail path ran three rounds in 79.7 s and stopped with no course.
+- 🟢 Through the public Container Apps URL a two-round course took 56.6 s end to end.
+- 🟢 37 offline tests run in 3.27 s with no Azure calls, and each of six deliberate breaks failed at least one.
+
+dev.to: PENDING
+Medium: PENDING
+Substack: PENDING
+GitHub: https://github.com/xbill9/maf-azure-research-loop
